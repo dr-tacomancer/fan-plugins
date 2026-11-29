@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && if [ -f package.json ] && [ ! -d node_modules ]; then if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi >/dev/null && echo \"{\\\"systemMessage\\\":\\\"Installed npm dependencies in $CLAUDE_PROJECT_DIR\\\"}\"; fi",
+            "timeout": 300,
+            "statusMessage": "Installing npm dependencies..."
+          }
+        ]
+      }
+    ]
+  }
+}
