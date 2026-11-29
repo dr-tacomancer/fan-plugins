@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evidence matrix in Obsidian</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5aa9ff}a:hover{color:#8cc4ff}
+.btn{font:500 12px Inter,sans-serif;border-radius:6px;padding:0 10px;min-height:28px;border:0;background:#2a2a30;color:#dadadf;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.cap{font:600 11px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#9b9ba4}
+.ico{color:#8a8a93;display:flex}
+.meta{font-size:12px;color:#9b9ba4}
+.wl{color:#5aa9ff;text-decoration:none}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1000px; overflow: hidden; display: flex; font-family: Inter, sans-serif; color: #dadadf; background: #19191c">
+  <dc-import name="LeftPane" active="q03" hint-size="358px,1000px"></dc-import>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 44px; flex: none; display: flex; background: #1d1d21">
+      <div style="flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 10px; gap: 2px">
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #9b9ba4; white-space: nowrap">Q-03 · Research dashboard</div>
+        <div style="height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #dadadf; background: #19191c; border-radius: 8px 8px 0 0; white-space: nowrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#5aa9ff" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="12" height="12"></rect><path d="M2 6h12M2 10h12M6 2v12M10 2v12"></path></svg>
+          Q-03 · Evidence matrix
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9b9ba4" stroke-width="1.4" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9"></path></svg>
+        </div>
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #9b9ba4; white-space: nowrap">C1 – sparse attention unsuitable</div>
+        <div style="height: 36px; padding: 0 10px; display: flex; align-items: center; color: #9b9ba4"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 2v10M2 7h10"></path></svg></div>
+      </div>
+      <div style="width: 320px; flex: none; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; border-left: 1px solid #2b2b30">
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 10l4-4M5 7L3.5 8.5a2.5 2.5 0 003.5 3.5L8.5 11M11 9l1.5-1.5A2.5 2.5 0 009 4L7.5 5.5"></path></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 8.5l5.5-6H13v5.5L7.5 13.5z"></path><circle cx="10.5" cy="5.5" r="1"></circle></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 4h9M5 8h9M5 12h9M2 4h.5M2 8h.5M2 12h.5"></path></svg></span>
+        <span style="width: 30px; height: 28px; border-radius: 6px; background: #22324a; color: #5aa9ff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 2v12M3 14h10M8 4L3 5.5M8 4l5 1.5"></path><path d="M3 5.5L1.5 9.5h3zM13 5.5l-1.5 4h3z"></path></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="3"></rect><path d="M3 6v7h10V6M6.5 9h3"></path></svg></span>
+        <span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3" width="13" height="12" rx="2"></rect><path d="M11 3v12"></path></svg></span>
+      </div>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+      <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #19191c">
+        <div style="height: 44px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 18px; font-size: 14px">
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"></path></svg></span>
+          <span class="ico" style="color: #55555c"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></span>
+          <span style="color: #9b9ba4">Evidence matrix</span><span style="color: #55555c">/</span><span>Q-03 Sparse attention at long context</span>
+          <span style="flex: 1"></span>
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.2"></circle><circle cx="8" cy="8" r="1.2"></circle><circle cx="13" cy="8" r="1.2"></circle></svg></span>
+        </div>
+
+        <div style="flex: 1; min-height: 0; overflow: hidden; padding: 12px 36px 24px; display: flex; flex-direction: column; gap: 22px">
+          <section aria-label="Evidence matrix" style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px">
+              <h2 style="margin: 0; font-size: 17px; font-weight: 600">Sources × claims</h2>
+              <div style="display: flex; gap: 12px; font-size: 12px; color: #9b9ba4; align-items: center">
+                <span style="display: flex; gap: 5px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #1d3f6e"></span>S supports</span>
+                <span style="display: flex; gap: 5px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #6b3a14"></span>C contradicts</span>
+                <span style="display: flex; gap: 5px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #352d52"></span>Q qualifies</span>
+                <span style="display: flex; gap: 5px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; border: 1px dashed #8a8a93"></span>own eval</span>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 200px 46px repeat(4, minmax(0, 1fr)); gap: 5px; align-items: end; padding-bottom: 6px; border-bottom: 1px solid #2b2b30">
+              <span class="cap">Source</span><span class="cap">Qual.</span>
+              <span style="font-size: 12px; line-height: 1.3">Preserves long-range recall</span>
+              <span style="font-size: 12px; line-height: 1.3">Halves cost at 64k</span>
+              <span style="font-size: 12px; line-height: 1.3">Works without retraining</span>
+              <span style="font-size: 12px; line-height: 1.3">Retrofit + retrain preserves recall</span>
+            </div>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+              <div style="display: grid; grid-template-columns: 200px 46px repeat(4, minmax(0, 1fr)); gap: 5px; align-items: center">
+                <a href="#" class="wl" style="font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</a>
+                <span class="mono" style="font-size: 11px; color: #9b9ba4">{{r.q}}</span>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4">
+                  <div style="height: 30px; border-radius: 5px; background: {{c.bg}}; border: {{c.border}}; box-shadow: {{c.ring}}; color: {{c.fg}}; font: 600 12px Inter, sans-serif; display: flex; align-items: center; justify-content: center">{{c.t}}</div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </section>
+
+          <section aria-labelledby="tl-h" style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+              <h2 id="tl-h" style="margin: 0; font-size: 17px; font-weight: 600">Timeline · preserves long-range recall</h2>
+              <span class="meta">Turns contradictory from 2024 · retraining results arrive 2026</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; align-items: end">
+              <sc-for list="{{years}}" as="y" hint-placeholder-count="8">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+                  <div style="display: flex; flex-direction: column-reverse; gap: 5px; min-height: 76px; align-items: center">
+                    <sc-for list="{{y.dots}}" as="d" hint-placeholder-count="2">
+                      <span title="{{d.title}}" style="width: 16px; height: 16px; border-radius: 50%; background: {{d.bg}}; border: {{d.border}}; box-sizing: border-box"></span>
+                    </sc-for>
+                  </div>
+                  <span class="mono" style="font-size: 11px; color: #9b9ba4; border-top: 1px solid #34343a; width: 100%; text-align: center; padding-top: 5px">{{y.y}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <aside aria-label="Selected evidence" style="width: 320px; flex: none; background: #1d1d21; border-left: 1px solid #2b2b30; display: flex; flex-direction: column">
+        <div style="flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+          <span style="font-size: 13px; font-weight: 600">Selected cell</span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <a href="#" class="wl" style="font-size: 14px">lee2025SparseAttention</a>
+            <span style="font-size: 12px; color: #9b9ba4">× Preserves long-range recall</span>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <span style="font: 500 11px Inter, sans-serif; border-radius: 4px; padding: 2px 7px; background: #6b3a14; color: #ffd8b8">contradicts</span>
+            <span style="font: 500 11px Inter, sans-serif; border-radius: 4px; padding: 2px 7px; background: #2a2a30; color: #b5b5bd">moderate</span>
+            <span style="font: 500 11px Inter, sans-serif; border-radius: 4px; padding: 2px 7px; background: #2a2a30; color: #b5b5bd">p. 7, Table 3</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span class="cap">Finding</span>
+            <span style="font-size: 13px; line-height: 1.45">Lee &amp; Park (2025) observe a &gt;40% recall drop beyond 32k tokens</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span class="cap">Used in arguments</span>
+            <span style="font-size: 12px; line-height: 1.4">Premise of <span style="font: 500 11px 'JetBrains Mono', monospace; color: #c6b8ff; background: #2b2540; border-radius: 4px; padding: 1px 5px">P1</span> in <a href="ArgumentEditor.dc.html" class="wl">C1 – sparse attention unsuitable</a></span>
+          </div>
+          <div style="display: flex; gap: 6px">
+            <button class="btn" type="button">Open source note</button>
+            <button class="btn" type="button">Edit link</button>
+          </div>
+        </div>
+        <div style="height: 30px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 14px; font-size: 12px; color: #9b9ba4; border-top: 1px solid #26262b">
+          <span>⚖ 14 findings</span><span style="color: #e3b341">1 open defeater</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sty = {
+      S: { bg: '#1d3f6e', fg: '#cfe0ff', t: 'S' },
+      C: { bg: '#6b3a14', fg: '#ffd8b8', t: 'C' },
+      Q: { bg: '#352d52', fg: '#ddd3ff', t: 'Q' },
+      '-': { bg: 'transparent', fg: '#55555c', t: '' }
+    };
+    const data = [
+      ['zhao2021SparseTransformers', '★★★★', 'S S - -'],
+      ['brandt2022LongRange', '★★★', 'S S S -'],
+      ['chen2024BlockSparse', '★★★★', 'C S - -'],
+      ['lee2025SparseAttention', '★★★★', 'C S - -', false, 0],
+      ['okafor2025Window', '★★★', 'S Q - S'],
+      ['ortiz2026RAGLogs', '★★★', 'C - - -'],
+      ['nair2026Retrofit', '★★', 'Q - - S'],
+      ['E-01 · evaluation', '—', '- S - -', true],
+      ['E-02 · evaluation', '—', 'C - - C', true]
+    ];
+    const rows = data.map(([name, q, cells, own, sel]) => ({
+      name, q,
+      cells: cells.split(' ').map((k, i) => ({
+        ...sty[k],
+        border: own ? '1px dashed #8a8a93' : (k === '-' ? '1px dashed #2f2f35' : '1px solid transparent'),
+        ring: sel === i ? '0 0 0 2px #5aa9ff' : 'none'
+      }))
+    }));
+    const dot = (k, title, own) => {
+      const c = k === 'S' ? '#5aa9ff' : k === 'C' ? '#f0883e' : '#b9a6ff';
+      return { title, bg: own ? 'transparent' : c, border: own ? '2px dashed ' + c : '0' };
+    };
+    const years = [
+      { y: '2019', dots: [] },
+      { y: '2020', dots: [dot('S', 'Early sparse transformer result')] },
+      { y: '2021', dots: [dot('S', 'zhao2021SparseTransformers'), dot('S', 'Workshop paper')] },
+      { y: '2022', dots: [dot('S', 'brandt2022LongRange')] },
+      { y: '2023', dots: [dot('S', 'Benchmark report'), dot('Q', 'Survey')] },
+      { y: '2024', dots: [dot('C', 'chen2024BlockSparse'), dot('S', 'Vendor blog')] },
+      { y: '2025', dots: [dot('C', 'lee2025SparseAttention'), dot('S', 'okafor2025Window'), dot('C', 'Replication')] },
+      { y: '2026', dots: [dot('C', 'ortiz2026RAGLogs'), dot('Q', 'nair2026Retrofit'), dot('C', 'E-02', true)] }
+    ];
+    return { rows, years };
+  }
+}
+</script>
+</body>
+</html>

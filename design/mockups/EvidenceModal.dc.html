@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link evidence modal in Obsidian</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5aa9ff}a:hover{color:#8cc4ff}
+.btn{font:500 13px Inter,sans-serif;border-radius:6px;padding:0 14px;min-height:32px;border:0;background:#2a2a30;color:#dadadf;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.ico{color:#8a8a93;display:flex}
+.field{font:13px Inter,sans-serif;background:#19191c;color:#dadadf;border:1px solid #34343a;border-radius:6px;min-height:32px;padding:0 10px;box-sizing:border-box}
+.sel{font:13px Inter,sans-serif;background:#2a2a30;color:#dadadf;border:0;border-radius:6px;min-height:32px;padding:0 10px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.row{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #2b2b30}
+.nm{font-size:14px;color:#dadadf}
+.ds{font-size:12px;color:#9b9ba4;line-height:1.4;margin-top:3px}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1000px; overflow: hidden; display: flex; font-family: Inter, sans-serif; color: #dadadf; background: #19191c; position: relative">
+  <dc-import name="LeftPane" active="lee" hint-size="358px,1000px"></dc-import>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 44px; flex: none; display: flex; background: #1d1d21">
+      <div style="flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 10px; gap: 2px">
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #9b9ba4; white-space: nowrap">Q-03 · Research dashboard</div>
+        <div style="height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #dadadf; background: #19191c; border-radius: 8px 8px 0 0; white-space: nowrap">lee2025SparseAttention <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9b9ba4" stroke-width="1.4" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9"></path></svg></div>
+        <div style="height: 36px; padding: 0 10px; display: flex; align-items: center; color: #9b9ba4"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 2v10M2 7h10"></path></svg></div>
+      </div>
+      <div style="width: 320px; flex: none; border-left: 1px solid #2b2b30"></div>
+    </div>
+    <div style="flex: 1; min-height: 0; display: flex">
+      <main style="flex: 1; min-width: 0; padding: 18px 36px; display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 14px; color: #9b9ba4; margin-bottom: 18px">Literature Notes / lee2025SparseAttention</div>
+        <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700">lee2025SparseAttention</h1>
+        <div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; max-width: 600px; padding-bottom: 10px; border-bottom: 1px solid #26262b">
+          <div style="display: grid; grid-template-columns: 120px 1fr; height: 26px; align-items: center"><span style="color: #9b9ba4">title</span><span>Sparse attention at scale</span></div>
+          <div style="display: grid; grid-template-columns: 120px 1fr; height: 26px; align-items: center"><span style="color: #9b9ba4">authors</span><span>Lee, Park</span></div>
+          <div style="display: grid; grid-template-columns: 120px 1fr; height: 26px; align-items: center"><span style="color: #9b9ba4">year</span><span>2025</span></div>
+          <div style="display: grid; grid-template-columns: 120px 1fr; height: 26px; align-items: center"><span style="color: #9b9ba4">evidence</span><span>2 links</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; margin-top: 12px">
+          <div style="display: flex; gap: 14px"><span style="color: #4d7fd0; font-size: 12px; width: 20px; text-align: right">12</span><span>Recall falls sharply past 32k tokens (Table 3)</span></div>
+          <div style="display: flex; gap: 14px"><span style="color: #4d7fd0; font-size: 12px; width: 20px; text-align: right">13</span><span style="padding-left: 20px; border-left: 1px solid #34343a">Steepest for multi-hop questions</span></div>
+          <div style="display: flex; gap: 14px"><span style="color: #4d7fd0; font-size: 12px; width: 20px; text-align: right">14</span><span>Compute roughly halves at 64k</span></div>
+        </div>
+      </main>
+      <div style="width: 320px; flex: none; background: #1d1d21; border-left: 1px solid #2b2b30"></div>
+    </div>
+  </div>
+
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center">
+    <section role="dialog" aria-labelledby="dlg-h" style="width: 600px; background: #202024; border: 1px solid #34343a; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); padding: 20px 24px 18px; display: flex; flex-direction: column; position: relative">
+      <button type="button" aria-label="Close" style="position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border: 0; background: transparent; color: #9b9ba4; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"></path></svg></button>
+      <h2 id="dlg-h" style="margin: 0 0 4px; font-size: 18px; font-weight: 600">Link evidence</h2>
+      <div style="font-size: 13px; color: #9b9ba4; margin-bottom: 12px">from <a href="#" style="text-decoration: none">lee2025SparseAttention</a>, line 12</div>
+
+      <div class="row">
+        <div><div class="nm">Claim</div><div class="ds">Search claims across your research questions</div></div>
+        <input class="field" type="text" value="Sparse attention preserves long-range recall" aria-label="Claim" style="width: 290px">
+      </div>
+      <div class="row">
+        <div><div class="nm">Stance</div><div class="ds">How this source bears on the claim</div></div>
+        <select class="sel" aria-label="Stance" value="{{stance}}" onChange="{{setStance}}" style="width: 160px">
+          <option value="supports">Supports</option>
+          <option value="contradicts">Contradicts</option>
+          <option value="qualifies">Qualifies</option>
+          <option value="related">Related</option>
+        </select>
+      </div>
+      <div class="row">
+        <div><div class="nm">Weight</div></div>
+        <select class="sel" aria-label="Weight" style="width: 160px"><option>Weak</option><option selected="selected">Moderate</option><option>Strong</option></select>
+      </div>
+      <div class="row" style="flex-direction: column; align-items: stretch; gap: 8px">
+        <div><div class="nm">Finding</div><div class="ds">One proposition saying what the source shows. It can be used as a FAN premise or defeater.</div></div>
+        <textarea rows="2" aria-label="Finding" style="font: 13px/1.45 Inter, sans-serif; background: #19191c; color: #dadadf; border: 1px solid #34343a; border-radius: 6px; padding: 8px 10px; resize: vertical">Lee &amp; Park (2025) observe a &gt;40% recall drop beyond 32k tokens</textarea>
+        <span style="font-size: 12px; color: #7ee2a8">✓ Reads as a proposition (FAN Rule B)</span>
+      </div>
+      <div class="row">
+        <div><div class="nm">Locator</div></div>
+        <input class="field" type="text" value="p. 7, Table 3" aria-label="Locator" style="width: 160px">
+      </div>
+      <sc-if value="{{isContra}}" hint-placeholder-val="{{ true }}">
+        <div class="row">
+          <div><div class="nm">Offer as defeater candidate</div><div class="ds">Suggest it under “unless” in C1, which concludes against this claim</div></div>
+          <button type="button" role="switch" aria-checked="{{defOn}}" aria-label="Offer as defeater candidate" onClick="{{toggleDef}}" style="width: 44px; height: 24px; flex: none; border: 0; border-radius: 12px; background: {{trackBg}}; position: relative; cursor: pointer; padding: 0">
+            <span style="position: absolute; top: 3px; left: {{knobLeft}}; width: 18px; height: 18px; border-radius: 50%; background: #ffffff"></span>
+          </button>
+        </div>
+      </sc-if>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid #2b2b30">
+        <button type="button" class="btn">Cancel</button>
+        <button type="button" class="btn" style="background: #5aa9ff; color: #0d1622">Link evidence</button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stance: 'contradicts', def: true };
+  }
+  renderVals() {
+    const def = this.state.def;
+    return {
+      stance: this.state.stance,
+      setStance: (e) => this.setState({ stance: e.target.value }),
+      isContra: this.state.stance === 'contradicts',
+      defOn: def ? 'true' : 'false',
+      trackBg: def ? '#5aa9ff' : '#3a3a40',
+      knobLeft: def ? '23px' : '3px',
+      toggleDef: () => this.setState({ def: !def })
+    };
+  }
+}
+</script>
+</body>
+</html>
