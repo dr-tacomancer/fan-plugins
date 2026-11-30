@@ -9,6 +9,7 @@
  */
 import type { Direction, DirectionOptions } from "./analysis";
 import type { ResearchIndex } from "./ResearchIndex";
+import type { Strength } from "fan-core";
 import type { Assessment, FormVerdict, NoteId, Stance } from "./types";
 
 /** Something a view's button asks the host to do. */
@@ -24,6 +25,36 @@ export type ViewAction =
       kind: "promote-to-question";
       /** The claim it starts from. */
       claim: NoteId;
+    }
+  | {
+      /** Create a child argument that develops a premise (the host prompts for its name). */
+      kind: "develop-premise";
+      /** The argument note holding the premise. */
+      argument: NoteId;
+      /** The premise's label. */
+      label: string;
+    }
+  | {
+      /** Create a counter-argument that addresses a defeater (the host prompts for its name). */
+      kind: "counter-defeater";
+      /** The argument note holding the defeater. */
+      argument: NoteId;
+      /** The defeater's label. */
+      label: string;
+    }
+  | {
+      /** Open the argument tree of the compound argument an argument note belongs to. */
+      kind: "open-argument-tree";
+      /** The argument note. */
+      argument: NoteId;
+    }
+  | {
+      /** Add a finding to an argument as a defeater, labelled with the finding's id. */
+      kind: "add-defeater";
+      /** The argument note to add it to. */
+      argument: NoteId;
+      /** The finding's id. */
+      finding: string;
     };
 
 /** A labelled action button. */
@@ -52,6 +83,14 @@ export interface ArgumentRow {
   title: string;
   /** Its form verdict. */
   verdict: FormVerdict;
+  /** Its reasoning strength; undefined when it has no parsed reasoning. */
+  strength?: Strength;
+  /** Bare premises in its whole tree; undefined when it has no parsed FAN. */
+  barePremises?: number;
+  /** Open defeaters in its whole tree; undefined when it has no parsed FAN. */
+  openDefeaters?: number;
+  /** The summary shown, e.g. "justified · 2 bare premises · 1 open defeater". */
+  detail: string;
 }
 
 /** One claim row of the dashboard. */
@@ -194,11 +233,9 @@ export function dashboardModel(
       ]
         .filter(Boolean)
         .join(" · "),
-      arguments: index.rootArgumentsOf(claim.id).map((a) => ({
-        id: a.id,
-        title: title(a.id),
-        verdict: a.formVerdict,
-      })),
+      arguments: index
+        .rootArgumentsOf(claim.id)
+        .map((a) => argumentRow(index, a.id, a.formVerdict)),
     };
   });
 
@@ -243,7 +280,7 @@ export function dashboardModel(
       { label: "Directions", value: directions.length, detail: "" },
     ],
     claims,
-    directions: directions.map((d) => directionRow(d, title, index.evidenceFor(d.claim).length)),
+    directions: directions.map((d) => directionRow(d, title, index)),
   };
 }
 
@@ -288,12 +325,18 @@ export function trackerModel(index: ResearchIndex, options: TrackerOptions = {})
  *
  * @param d - The direction.
  * @param title - Looks up a note's title.
- * @param links - How many evidence links the claim has, of any stance; a thin claim with none
- *   "has no evidence yet", one with only `related` links "rests on 0 sources".
+ * @param index - The research index, for the claim's evidence and a finding's text. A thin
+ *   claim with no evidence links "has no evidence yet", one with only `related` links "rests on
+ *   0 sources".
  * @returns The row.
  */
-function directionRow(d: Direction, title: (id: NoteId) => string, links: number): DirectionRow {
+function directionRow(
+  d: Direction,
+  title: (id: NoteId) => string,
+  index: ResearchIndex,
+): DirectionRow {
   const claim = `“${title(d.claim)}”`;
+  const links = index.evidenceFor(d.claim).length;
   const openClaim: ActionButton = {
     label: "Open claim",
     action: { kind: "open-note", note: d.claim },
@@ -303,6 +346,48 @@ function directionRow(d: Direction, title: (id: NoteId) => string, links: number
     action: { kind: "promote-to-question", claim: d.claim },
   };
   switch (d.kind) {
+    case "open-defeater":
+    case "bare-premise": {
+      const defeater = d.kind === "open-defeater";
+      const label = d.label === undefined ? "" : ` {${d.label}}`;
+      const actions: ActionButton[] = [];
+      if (d.label !== undefined) {
+        actions.push(
+          defeater
+            ? {
+                label: "Counter defeater",
+                action: { kind: "counter-defeater", argument: d.argument, label: d.label },
+              }
+            : {
+                label: "Develop premise",
+                action: { kind: "develop-premise", argument: d.argument, label: d.label },
+              },
+        );
+      }
+      actions.push({ label: "Open argument", action: { kind: "open-note", note: d.argument } });
+      return {
+        kind: d.kind,
+        tag: defeater ? "defeater" : "bare premise",
+        text: `${defeater ? "Open defeater" : "Bare premise"}${label} in “${title(d.argument)}”: ${d.text}`,
+        actions,
+      };
+    }
+    case "unaddressed-contradiction": {
+      const entry = index.finding(d.finding);
+      const what = entry ? `“${entry.finding.text}” (${entry.source.citekey})` : d.finding;
+      return {
+        kind: d.kind,
+        tag: "contradiction",
+        text: `${what} contradicts ${claim}, but no argument addresses it`,
+        actions: [
+          ...d.roots.map((root): ActionButton => ({
+            label: `Add as defeater to “${title(root)}”`,
+            action: { kind: "add-defeater", argument: root, finding: d.finding },
+          })),
+          { label: "Open source", action: { kind: "open-note", note: d.source } },
+        ],
+      };
+    }
     case "thin":
       return {
         kind: d.kind,
@@ -340,6 +425,32 @@ function directionRow(d: Direction, title: (id: NoteId) => string, links: number
       };
     }
   }
+}
+
+/**
+ * Summarise a root argument and its tree for the dashboard.
+ *
+ * @param index - The research index.
+ * @param id - The root argument note.
+ * @param verdict - Its form verdict.
+ * @returns The row; without counts when the note has no parsed argument.
+ */
+function argumentRow(index: ResearchIndex, id: NoteId, verdict: FormVerdict): ArgumentRow {
+  const row: ArgumentRow = { id, title: index.title(id) ?? id, verdict, detail: "no FAN yet" };
+  const tree = index.argumentTree(id);
+  if (!tree) return row;
+  const { totals, summary } = tree.root;
+  row.barePremises = totals.barePremises;
+  row.openDefeaters = totals.openDefeaters;
+  if (summary.strength !== undefined) row.strength = summary.strength;
+  row.detail = [
+    summary.strength ?? "",
+    count(totals.barePremises, "bare premise"),
+    count(totals.openDefeaters, "open defeater"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return row;
 }
 
 /**

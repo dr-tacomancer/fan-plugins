@@ -3,16 +3,23 @@
  *
  * @remarks
  * Thin glue: `fan-core`'s render model decides what each piece of text is, and this module
- * paints it with Obsidian's DOM helpers. Finding labels are shown as chips but not yet linked to
- * their sources; that needs the research index (M5).
+ * paints it with Obsidian's DOM helpers. Finding labels the research index knows link to their
+ * source notes.
  */
 import { checkAtomic, hasErrors, parse, renderLines, summarize } from "fan-core";
+import type { NoteResearch } from "./noteDiagnostics";
 import { tokenClasses } from "./tokenClasses";
 
 /** What the renderer needs to know about the note the block is in. */
 export interface FanBlockOptions {
   /** True when the note has `type: argument`, so `FAN-atomic` applies. */
   isArgumentNote: boolean;
+  /** For an argument note's argument block: its inherited scope and the index's checks. */
+  research?: NoteResearch;
+  /** The source note of a finding id; undefined for an unknown finding. Optional. */
+  findingSource?: (id: string) => string | undefined;
+  /** Opens a note by path; called when a linked finding label is clicked. Optional. */
+  openNote?: (path: string) => void;
 }
 
 /**
@@ -36,9 +43,15 @@ export interface FanBlockOptions {
  * ```
  */
 export function renderFanBlock(source: string, el: HTMLElement, options: FanBlockOptions): void {
-  const doc = parse(source);
+  const { research } = options;
+  const doc = research
+    ? parse(source, {
+        externalLabels: research.scope.labels,
+        externalBindings: research.scope.bindings,
+      })
+    : parse(source);
   const atomic = options.isArgumentNote ? (checkAtomic([doc])[0] ?? []) : [];
-  const diagnostics = [...doc.diagnostics, ...atomic];
+  const diagnostics = [...doc.diagnostics, ...atomic, ...(research?.check(doc) ?? [])];
 
   const root = el.createDiv({ cls: "fan-reading" });
   const body = root.createDiv({ cls: "fan-reading-body" });
@@ -46,8 +59,25 @@ export function renderFanBlock(source: string, el: HTMLElement, options: FanBloc
     const lineEl = body.createDiv({ cls: "fan-line" });
     for (const segment of line.segments) {
       const classes = tokenClasses(segment.kind, segment.keyphrase);
-      if (classes.length === 0) lineEl.appendText(segment.text);
-      else lineEl.createSpan({ cls: classes, text: segment.text });
+      const source =
+        segment.kind === "finding-label"
+          ? options.findingSource?.(segment.text.replace(/^\{\s*|\s*\}$/g, ""))
+          : undefined;
+      if (classes.length === 0) {
+        lineEl.appendText(segment.text);
+      } else if (source !== undefined && options.openNote) {
+        const open = options.openNote;
+        const link = lineEl.createEl("a", {
+          cls: [...classes, "fan-finding-link"],
+          text: segment.text,
+        });
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          open(source);
+        });
+      } else {
+        lineEl.createSpan({ cls: classes, text: segment.text });
+      }
     }
   }
   root.createDiv({

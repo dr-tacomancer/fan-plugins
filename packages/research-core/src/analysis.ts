@@ -37,13 +37,33 @@ export const DEFAULT_THIN_BELOW = 3;
 export const DEFAULT_RECENCY_YEARS = 3;
 
 /**
- * A research direction: something about a claim's evidence worth following up.
- *
- * @remarks
- * Argument-based directions (open defeaters, bare premises, unaddressed contradictions) need the
- * FAN graph and arrive with milestone M5.
+ * A research direction: something about a claim's evidence or arguments worth following up.
  */
 export type Direction =
+  | {
+      /** A defeater in one of the claim's argument trees that no counter-argument addresses. */
+      kind: "open-defeater";
+      /** The claim. */
+      claim: NoteId;
+      /** The argument note holding the defeater. */
+      argument: NoteId;
+      /** The defeater's label; undefined when it has none. */
+      label?: string;
+      /** The defeater's text. */
+      text: string;
+    }
+  | {
+      /** A premise in one of the claim's argument trees with no sub-argument or finding. */
+      kind: "bare-premise";
+      /** The claim. */
+      claim: NoteId;
+      /** The argument note holding the premise. */
+      argument: NoteId;
+      /** The premise's label; undefined when it has none. */
+      label?: string;
+      /** The premise's text. */
+      text: string;
+    }
   | {
       /** Fewer than the threshold of distinct sources have a non-`related` link. */
       kind: "thin";
@@ -71,6 +91,21 @@ export type Direction =
       opposing: number;
     }
   | {
+      /**
+       * A finding contradicts the claim, but its label is never a defeater in the claim's root
+       * arguments' trees, nor cited in a counter-argument.
+       */
+      kind: "unaddressed-contradiction";
+      /** The claim. */
+      claim: NoteId;
+      /** The finding's id. */
+      finding: string;
+      /** The source that reports it. */
+      source: NoteId;
+      /** The claim's root arguments, which "add as defeater" can target. */
+      roots: NoteId[];
+    }
+  | {
       /** The claim's assessment goes against its evidence balance. */
       kind: "assessment-mismatch";
       /** The claim. */
@@ -85,9 +120,12 @@ export type Direction =
 
 /** The order directions are listed in, by kind. */
 const KIND_ORDER: Direction["kind"][] = [
+  "open-defeater",
+  "bare-premise",
   "thin",
   "stale",
   "evaluation-disagreement",
+  "unaddressed-contradiction",
   "assessment-mismatch",
 ];
 
@@ -122,19 +160,24 @@ export function balanceOf(entries: readonly EvidenceEntry[], weights: readonly s
  * @param evidenceFor - The evidence entries of a claim.
  * @param weights - The weight scale, for the balance behind assessment mismatches.
  * @param options - Thresholds and the current year.
- * @returns The directions, ordered by kind, then claim id, then evaluation id.
+ * @param fromArguments - The argument-based directions of a claim (open defeaters, bare
+ *   premises, unaddressed contradictions), in the order to show them; defaults to none.
+ * @returns The directions, ordered by kind, then claim id, then evaluation id; directions that
+ *   tie keep the order they were made in.
  */
 export function directionsFor(
   claims: readonly Claim[],
   evidenceFor: (claim: NoteId) => readonly EvidenceEntry[],
   weights: readonly string[],
   options: DirectionOptions,
+  fromArguments: (claim: NoteId) => Direction[] = () => [],
 ): Direction[] {
   const thinBelow = options.thinBelow ?? DEFAULT_THIN_BELOW;
   const recency = options.recencyYears ?? DEFAULT_RECENCY_YEARS;
   const out: Direction[] = [];
   for (const claim of claims) {
     const entries = evidenceFor(claim.id);
+    out.push(...fromArguments(claim.id));
 
     const counted = new Set(
       entries.filter((e) => e.link.stance !== "related").map((e) => e.source.id),

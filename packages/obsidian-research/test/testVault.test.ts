@@ -1,12 +1,15 @@
 /**
  * Checks the sample data in `test-vault/` (row 30): every note's frontmatter parses, every link
- * resolves, and the index sees the expected question, claims, sources and evidence.
+ * resolves, and the index sees the expected question, claims, sources, evidence and argument
+ * tree (M5 row 38: the tree of mockup 3).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
+import { parse } from "fan-core";
 import { dashboardModel, ResearchIndex, trackerModel, type NoteInput } from "research-core";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
+import { firstFanText } from "../src/fan/fences";
 import { wikilinkTarget } from "../src/model/text";
 
 /** The test vault's root folder. */
@@ -23,10 +26,12 @@ function vaultNotes(): NoteInput[] {
     .map((f) => {
       const text = readFileSync(join(VAULT, f), "utf8");
       const fm = /^---\n([\s\S]*?)\n---/.exec(text);
+      const fan = firstFanText(text);
       return {
         id: relative(VAULT, join(VAULT, f)),
         basename: basename(f, ".md"),
         properties: fm ? (parseYaml(fm[1]!) as unknown) : undefined,
+        ...(fan === undefined ? {} : { fan }),
       };
     });
 }
@@ -80,6 +85,8 @@ describe("test-vault sample data", () => {
       ],
     );
     expect(model.directions.map((d) => d.text)).toEqual([
+      "Open defeater {D1} in “C1 – sparse attention unsuitable”: Retrofitted <sparse attention> with retraining preserves recall",
+      "Bare premise {P2} in “C1 – sparse attention unsuitable”: Compute savings do not offset the accuracy loss for retrieval",
       "“Sparse attention halves compute at 64k tokens” rests on 1 source",
       "“Sparse attention is unsuitable beyond 32k tokens” rests on 1 source",
     ]);
@@ -90,5 +97,34 @@ describe("test-vault sample data", () => {
     expect(model.questions.map((q) => q.detail)).toEqual(["open · 3 claims · 1 argument"]);
     expect(model.recent).toHaveLength(5);
     expect(model.unattached.map((a) => a.title)).toEqual(["Two arguments in one note"]);
+  });
+
+  const C1 = byName.get("C1 – sparse attention unsuitable")!;
+
+  it("builds the argument tree of mockup 3: P1 developed, P2 bare, D1 open, D2 addressed", () => {
+    const root = index.argumentTree(C1)!.root;
+    expect(root.premises.map((p) => [p.chunk.label, p.status])).toEqual([
+      ["P1", "developed"],
+      ["P2", "bare"],
+    ]);
+    expect(root.defeaters.map((d) => [d.chunk.label, d.status])).toEqual([
+      ["D1", "open"],
+      ["D2", "addressed"],
+    ]);
+  });
+
+  it("finds no link problems in the child notes, and the title hint on the root", () => {
+    const checked = (name: string) => {
+      const id = byName.get(name)!;
+      const scope = index.scopeOf(id);
+      const doc = parse(index.fanOf(id)!.text, {
+        externalLabels: scope.labels,
+        externalBindings: scope.bindings,
+      });
+      return [...doc.diagnostics, ...index.checkArgument(id, doc)].map((d) => d.code);
+    };
+    expect(checked("P1 – recall degrades")).toEqual([]);
+    expect(checked("D2 – drop on real workloads")).toEqual([]);
+    expect(checked("C1 – sparse attention unsuitable")).toEqual(["FAN-5", "FAN-link"]);
   });
 });

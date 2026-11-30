@@ -5,21 +5,27 @@
  * Registers FAN support in the editor (M2): the reading-view renderer for `fan` code blocks, the
  * CodeMirror highlighting and lint extension, and the FAN panel. Registers the research notes
  * (M3): settings, the research index and the note and evidence commands. Registers the research
- * dashboard and the tracker panel with their commands and ribbon icon (M4). Later milestones add
- * the argument views here (`docs/implementation-plan.md` §5.1).
+ * dashboard and the tracker panel with their commands and ribbon icon (M4). Registers the
+ * argument builder commands, the argument tree view and the review panel, and gives the editor,
+ * the reading view and the FAN panel what the index knows about argument notes (M5)
+ * (`docs/implementation-plan.md` §5.1).
  */
 import { debounce, editorInfoField, Plugin } from "obsidian";
 import type { NoteId, ResearchIndex } from "research-core";
+import { registerArgumentCommands } from "./argumentCommands";
 import { registerResearchCommands } from "./commands";
 import { renderFanBlock } from "./fan/codeBlock";
 import { fanEditorExtension } from "./fan/editorExtension";
+import { noteResearch } from "./fan/noteResearch";
 import { isArgumentNoteFile } from "./fan/noteType";
 import { reloadResearchIndex, startResearchIndex } from "./index/researchIndex";
 import { QuestionSuggestModal } from "./modals/QuestionSuggestModal";
 import { ResearchSettingTab, withDefaults, type ResearchSettings } from "./settings";
-import type { ResearchHost } from "./views/actions";
+import { openNote, type ResearchHost } from "./views/actions";
+import { ARGUMENT_TREE_VIEW, ArgumentTreeView } from "./views/ArgumentTreeView";
 import { DASHBOARD_VIEW, DashboardView } from "./views/DashboardView";
 import { FAN_PANEL_VIEW, FanPanel } from "./views/sidebar/FanPanel";
+import { REVIEW_PANEL_VIEW, ReviewPanel } from "./views/sidebar/ReviewPanel";
 import { TRACKER_VIEW, TrackerPanel } from "./views/sidebar/TrackerPanel";
 
 /** The research plugin. Owns everything it registers, so Obsidian unloads it all on disable. */
@@ -32,7 +38,7 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
   private indexedWeights = "";
   /** Re-read every note once typing in the weight-scale setting pauses. */
   private readonly reloadIndexSoon = debounce(
-    () => reloadResearchIndex(this, this.index),
+    () => void reloadResearchIndex(this, this.index),
     500,
     true,
   );
@@ -48,29 +54,52 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
     this.index = startResearchIndex(this, () => this.settings.weights);
     this.addSettingTab(new ResearchSettingTab(this.app, this));
     registerResearchCommands(this, this);
+    registerArgumentCommands(this, this);
 
     // Read the note type from the metadata cache, as the editor and the FAN panel do: the
     // post-processor context's `frontmatter` was not filled in for code blocks in testing.
-    this.registerMarkdownCodeBlockProcessor("fan", (source, el, ctx) =>
+    this.registerMarkdownCodeBlockProcessor("fan", (source, el, ctx) => {
+      const path = ctx.sourcePath;
+      // Obsidian hands over one block at a time; only the note's argument block (its first,
+      // which the index holds) is checked against the vault.
+      const isArgumentBlock = this.index.fanOf(path)?.text.trimEnd() === source.trimEnd();
+      const research = isArgumentBlock ? noteResearch(this.index, path) : undefined;
       renderFanBlock(source, el, {
-        isArgumentNote: isArgumentNoteFile(this.app, this.app.vault.getFileByPath(ctx.sourcePath)),
-      }),
-    );
+        isArgumentNote: isArgumentNoteFile(this.app, this.app.vault.getFileByPath(path)),
+        ...(research ? { research } : {}),
+        findingSource: (id) => this.index.finding(id)?.source.id,
+        openNote: (note) => void openNote(this.app, note),
+      });
+    });
     this.registerEditorExtension(
       fanEditorExtension({
         isArgumentNote: (state) =>
           isArgumentNoteFile(this.app, state.field(editorInfoField, false)?.file),
-        // The cache learns about a new `type` only after the edit, so check the editor again
-        // once it has.
+        research: (state) =>
+          noteResearch(this.index, state.field(editorInfoField, false)?.file?.path),
+        // The cache learns about a new `type` only after the edit, and the index about a
+        // parent's labels or a finding's text only after its debounce, so check the editor
+        // again once they have.
         watchNoteType: (view, recheck) => {
           const ref = this.app.metadataCache.on("changed", (file) => {
             if (view.state.field(editorInfoField, false)?.file === file) recheck();
           });
-          return () => this.app.metadataCache.offref(ref);
+          const stop = this.index.on("index-updated", recheck);
+          return () => {
+            this.app.metadataCache.offref(ref);
+            stop();
+          };
         },
       }),
     );
-    this.registerView(FAN_PANEL_VIEW, (leaf) => new FanPanel(leaf));
+    this.registerView(FAN_PANEL_VIEW, (leaf) => new FanPanel(leaf, this));
+    this.registerView(ARGUMENT_TREE_VIEW, (leaf) => new ArgumentTreeView(leaf, this));
+    this.registerView(REVIEW_PANEL_VIEW, (leaf) => new ReviewPanel(leaf, this));
+    this.addCommand({
+      id: "open-review-panel",
+      name: "Open FAN review panel",
+      callback: () => void this.openSidebar(REVIEW_PANEL_VIEW),
+    });
     this.addCommand({
       id: "open-fan-panel",
       name: "Open FAN panel",
@@ -177,12 +206,44 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
    * @returns A promise that resolves once the panel is revealed.
    */
   async openFanPanel(): Promise<void> {
+    await this.openSidebar(FAN_PANEL_VIEW);
+  }
+
+  /**
+   * Show a sidebar view in the right sidebar, opening it there if it isn't open yet.
+   *
+   * @param type - The view type.
+   * @returns A promise that resolves once the view is revealed.
+   */
+  async openSidebar(type: string): Promise<void> {
     const { workspace } = this.app;
-    let leaf = workspace.getLeavesOfType(FAN_PANEL_VIEW)[0] ?? null;
+    let leaf = workspace.getLeavesOfType(type)[0] ?? null;
     if (!leaf) {
       leaf = workspace.getRightLeaf(false);
-      await leaf?.setViewState({ type: FAN_PANEL_VIEW, active: true });
+      await leaf?.setViewState({ type, active: true });
     }
     if (leaf) await workspace.revealLeaf(leaf);
+  }
+
+  /**
+   * Reveal the argument tree tab of a compound argument, opening a new tab when none shows it.
+   *
+   * @param rootId - The root argument's vault path.
+   * @returns A promise that resolves once the tab is shown.
+   */
+  async openArgumentTree(rootId: NoteId): Promise<void> {
+    const { workspace } = this.app;
+    const existing = workspace
+      .getLeavesOfType(ARGUMENT_TREE_VIEW)
+      .find((l) => l.view instanceof ArgumentTreeView && l.view.argumentId() === rootId);
+    const leaf = existing ?? workspace.getLeaf("tab");
+    if (!existing) {
+      await leaf.setViewState({
+        type: ARGUMENT_TREE_VIEW,
+        active: true,
+        state: { argument: rootId },
+      });
+    }
+    await workspace.revealLeaf(leaf);
   }
 }

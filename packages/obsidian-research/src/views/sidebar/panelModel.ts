@@ -3,6 +3,7 @@
  * depends on plain data only.
  */
 import { hasErrors, summarize, type Severity } from "fan-core";
+import type { FindingsBuilderModel } from "research-core";
 import type { NoteCheck } from "../../fan/noteDiagnostics";
 
 /** One diagnostic row in the panel. */
@@ -15,8 +16,10 @@ export interface PanelItem {
   rule: string;
   /** The explanation. */
   message: string;
-  /** True when the row offers the "wrap in angle brackets" fix. */
-  canFix: boolean;
+  /** The fix button's text, such as `Wrap in < >`; undefined when the row has no fix. */
+  fixLabel?: string;
+  /** True for an extra argument in the note's first block, which can be split into a child. */
+  canSplit: boolean;
 }
 
 /** Everything the panel shows. */
@@ -31,6 +34,8 @@ export interface PanelModel {
   items: PanelItem[];
   /** A message shown instead of the rows when there is nothing to check; undefined otherwise. */
   empty?: string;
+  /** For an argument note whose tree reaches a claim: the findings builder; else undefined. */
+  builder?: FindingsBuilderModel;
 }
 
 /** The model shown before any note is open. */
@@ -47,22 +52,34 @@ export const NO_NOTE: PanelModel = {
  *
  * @param title - The note's name.
  * @param noteCheck - The note's check from `checkNote`.
+ * @param builder - The findings builder for an argument note, if it has one.
  * @returns The model.
  */
-export function panelModel(title: string, noteCheck: NoteCheck): PanelModel {
+export function panelModel(
+  title: string,
+  noteCheck: NoteCheck,
+  builder?: FindingsBuilderModel,
+): PanelModel {
   if (noteCheck.blocks.length === 0) {
     return { title, summary: "", valid: true, items: [], empty: "This note has no fan blocks." };
   }
-  return {
+  const firstBlockEnd = noteCheck.blocks[0]?.fence.to ?? 0;
+  const model: PanelModel = {
     title,
     summary: summarize(noteCheck.diagnostics, noteCheck.argumentCount),
     valid: !hasErrors(noteCheck.diagnostics),
-    items: noteCheck.diagnostics.map((d) => ({
-      severity: d.severity,
-      line: d.line,
-      rule: d.rule,
-      message: d.message,
-      canFix: d.fix !== undefined,
-    })),
+    items: noteCheck.diagnostics.map((d) => {
+      const item: PanelItem = {
+        severity: d.severity,
+        line: d.line,
+        rule: d.rule,
+        message: d.message,
+        canSplit: d.code === "FAN-atomic" && d.from <= firstBlockEnd,
+      };
+      if (d.fixLabel !== undefined) item.fixLabel = d.fixLabel;
+      return item;
+    }),
   };
+  if (builder) model.builder = builder;
+  return model;
 }

@@ -1,6 +1,7 @@
 <!--
-  The FAN panel's content: validation rows for the active note (mockup 2, "Validation").
-  Plain data in, callbacks out; the ItemView in FanPanel.ts owns the vault and the editor.
+  The FAN panel's content (mockup 2): validation rows for the active note, and for an argument
+  note the findings builder. Plain data in, callbacks out; the ItemView in FanPanel.ts owns the
+  vault and the editor.
 -->
 <script lang="ts">
   import { setIcon } from "obsidian";
@@ -13,9 +14,13 @@
     onSelect: (index: number) => void;
     /** Called with a row's index when its fix button is clicked. */
     onFix: (index: number) => void;
+    /** Called when an extra argument's "Split into child note" button is clicked. */
+    onSplit: () => void;
+    /** Called with a finding's id when the builder inserts it as a premise or defeater. */
+    onInsert: (kind: "premise" | "defeater", finding: string) => void;
   }
 
-  let { onSelect, onFix }: Props = $props();
+  let { onSelect, onFix, onSplit, onInsert }: Props = $props();
   let model: PanelModel = $state(NO_NOTE);
 
   /** Replace what the panel shows. */
@@ -63,7 +68,7 @@
           <div class="fan-panel-where">Line {item.line} · {item.rule}</div>
           <div class="fan-panel-message">{item.message}</div>
         </div>
-        {#if item.canFix}
+        {#if item.fixLabel}
           <button
             class="fan-panel-fix"
             onclick={(e) => {
@@ -71,7 +76,17 @@
               onFix(i);
             }}
           >
-            Wrap in &lt; &gt;
+            {item.fixLabel}
+          </button>
+        {:else if item.canSplit}
+          <button
+            class="fan-panel-fix"
+            onclick={(e) => {
+              e.stopPropagation();
+              onSplit();
+            }}
+          >
+            Split into child note
           </button>
         {/if}
       </div>
@@ -80,5 +95,29 @@
       <span class="fan-panel-icon" use:icon={model.valid ? "check" : "circle-x"}></span>
       {model.summary}
     </div>
+  {/if}
+  {#if model.builder}
+    <div class="fan-panel-heading">Builder · findings on the claim</div>
+    {#each [{ kind: "premise" as const, caption: "Supports → premise", list: model.builder.premises }, { kind: "defeater" as const, caption: "Contradicts → defeater", list: model.builder.defeaters }] as group (group.kind)}
+      <div class="fan-panel-where">{group.caption}</div>
+      {#if group.list.length === 0}
+        <div class="fan-panel-empty">None linked yet.</div>
+      {/if}
+      {#each group.list as finding (finding.id)}
+        <div class="fan-panel-item fan-panel-finding fan-stance-{group.kind}">
+          <div class="fan-panel-text">
+            <div class="fan-panel-message">{finding.text}</div>
+            <div class="fan-panel-where">{finding.citekey}{finding.cited ? " · cited" : ""}</div>
+          </div>
+          <button
+            class="fan-panel-fix"
+            disabled={finding.cited}
+            onclick={() => onInsert(group.kind, finding.id)}
+          >
+            Insert
+          </button>
+        </div>
+      {/each}
+    {/each}
   {/if}
 </div>

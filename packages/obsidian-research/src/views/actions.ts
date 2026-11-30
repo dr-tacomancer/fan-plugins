@@ -1,13 +1,20 @@
 /**
- * Carries out the actions the dashboard and the tracker offer (`research-core`'s `ViewAction`):
- * opening a note, promoting a claim to a question, opening a question's dashboard.
+ * Carries out the actions the research views offer (`research-core`'s `ViewAction`): opening a
+ * note or an argument tree, promoting a claim to a question, and the argument builder's actions
+ * (develop a premise, counter a defeater, add a finding as a defeater).
  */
 import { MarkdownView, type App } from "obsidian";
 import type { NoteId, ViewAction } from "research-core";
-import { promoteToQuestion, type ResearchContext } from "../commands";
+import {
+  addDefeater,
+  counterDefeater,
+  developPremise,
+  type ArgumentHost,
+} from "../argumentCommands";
+import { promoteToQuestion } from "../commands";
 
 /** What the research views need from the plugin. */
-export interface ResearchHost extends ResearchContext {
+export interface ResearchHost extends ArgumentHost {
   /** Open (or reveal) the research dashboard of a question. */
   openDashboard(questionId: NoteId): Promise<void>;
 }
@@ -19,8 +26,26 @@ export interface ResearchHost extends ResearchContext {
  * @param action - The action.
  */
 export function runAction(host: ResearchHost, action: ViewAction): void {
-  if (action.kind === "open-note") void openNote(host.app, action.note);
-  else promoteToQuestion(host, action.claim);
+  switch (action.kind) {
+    case "open-note":
+      void openNote(host.app, action.note);
+      return;
+    case "promote-to-question":
+      promoteToQuestion(host, action.claim);
+      return;
+    case "open-argument-tree":
+      void host.openArgumentTree(host.index.rootOf(action.argument) ?? action.argument);
+      return;
+    case "develop-premise":
+      developPremise(host, action.argument, action.label);
+      return;
+    case "counter-defeater":
+      counterDefeater(host, action.argument, action.label);
+      return;
+    case "add-defeater":
+      void addDefeater(host, action.argument, action.finding);
+      return;
+  }
 }
 
 /**

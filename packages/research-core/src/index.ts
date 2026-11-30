@@ -3,13 +3,16 @@
  *
  * @packageDocumentation
  * @remarks
- * Pure TypeScript with no runtime dependencies and no host imports (ADR-0005). `parseNote`
+ * Pure TypeScript with no host imports (ADR-0005); its one dependency is `fan-core`. `parseNote`
  * turns a note's properties into the typed model; `newFindingId`, `addFinding` and
  * `linkEvidence` make and record findings and evidence links; `ResearchIndex` links questions,
  * claims, evidence and arguments and derives evidence balances, research directions and
- * question summaries; `dashboardModel` and `trackerModel` turn those into the rows and wording a
- * host's views show; `fillPlaceholders` fills note templates. A host supplies the
- * properties, link resolution and change events. See `docs/implementation-plan.md` §4.5.
+ * question summaries, and holds argument notes' FAN to build cross-note argument trees and check
+ * them against the vault; `dashboardModel`, `trackerModel`, `argumentTreeModel`, `reviewModel`
+ * and `findingsBuilderModel` turn those into the rows and wording a host's views show;
+ * `exportArgument` joins a compound argument into one FAN document; the `…Draft` functions
+ * describe new argument notes; `fillPlaceholders` fills note templates. A host supplies the
+ * properties, FAN text, link resolution and change events. See `docs/implementation-plan.md` §4.5.
  */
 
 export * from "./types";
@@ -41,6 +44,38 @@ export {
   type DirectionOptions,
 } from "./analysis";
 export { fillPlaceholders, isoDate } from "./templates";
+export {
+  sameText,
+  type ArgumentLookup,
+  type ArgumentTree,
+  type Fix,
+  type ResearchDiagnostic,
+  type Scope,
+} from "./arguments";
+export {
+  argumentTreeModel,
+  findingsBuilderModel,
+  reviewModel,
+  type ArgumentTreeModel,
+  type BuilderFinding,
+  type FindingRef,
+  type FindingsBuilderModel,
+  type ReviewModel,
+  type ReviewRow,
+  type TreeArgument,
+  type TreeDefeater,
+  type TreePremise,
+} from "./argumentViews";
+export { exportArgument, type ExportResult } from "./exportArgument";
+export {
+  counterDefeaterDraft,
+  developPremiseDraft,
+  noteName,
+  rootArgumentDraft,
+  splitDraft,
+  type ArgumentDraft,
+  type LinkMaker,
+} from "./drafts";
 export {
   dashboardModel,
   trackerModel,

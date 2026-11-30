@@ -4,15 +4,16 @@
  */
 import { TFile, type Plugin } from "obsidian";
 import { ResearchIndex } from "research-core";
-import { noteInput, resolveLink } from "../model/metadataSource";
+import { noteInput, readNoteInput, resolveLink } from "../model/metadataSource";
 
 /**
  * Create the research index for a plugin and keep it in step with the vault.
  *
  * @remarks
  * The first build waits for `onLayoutReady`, so startup stays fast; until then the index is
- * empty. Edits arrive through `metadataCache` `changed`, and deletions and renames through the
- * vault. Everything registered is removed when the plugin unloads.
+ * empty. Edits arrive through `metadataCache` `changed`, which carries the note's text (for an
+ * argument note's FAN), and deletions and renames through the vault. Everything registered is
+ * removed when the plugin unloads.
  *
  * @param plugin - The plugin that owns the index and its event registrations.
  * @param weights - Returns the current weight scale, read each time a note is parsed.
@@ -31,9 +32,9 @@ export function startResearchIndex(
   });
   plugin.register(() => index.dispose());
   app.workspace.onLayoutReady(() => {
-    reloadResearchIndex(plugin, index);
+    void reloadResearchIndex(plugin, index);
     plugin.registerEvent(
-      app.metadataCache.on("changed", (file) => index.upsert(noteInput(app, file))),
+      app.metadataCache.on("changed", (file, data) => index.upsert(noteInput(app, file, data))),
     );
     plugin.registerEvent(
       app.vault.on("delete", (file) => {
@@ -42,7 +43,9 @@ export function startResearchIndex(
     );
     plugin.registerEvent(
       app.vault.on("rename", (file, oldPath) => {
-        if (isMarkdown(file)) index.rename(oldPath, noteInput(app, file));
+        if (isMarkdown(file)) {
+          void readNoteInput(app, file).then((input) => index.rename(oldPath, input));
+        }
       }),
     );
   });
@@ -52,12 +55,16 @@ export function startResearchIndex(
 /**
  * Rebuild the index from every Markdown file, for the first build and after settings change.
  *
+ * @remarks
+ * Reads the text of argument notes only (from Obsidian's file cache), for their FAN.
+ *
  * @param plugin - The plugin.
  * @param index - The index to rebuild.
+ * @returns A promise that resolves once the index is rebuilt.
  */
-export function reloadResearchIndex(plugin: Plugin, index: ResearchIndex): void {
+export async function reloadResearchIndex(plugin: Plugin, index: ResearchIndex): Promise<void> {
   const { app } = plugin;
-  index.load(app.vault.getMarkdownFiles().map((file) => noteInput(app, file)));
+  index.load(await Promise.all(app.vault.getMarkdownFiles().map((f) => readNoteInput(app, f))));
 }
 
 /**

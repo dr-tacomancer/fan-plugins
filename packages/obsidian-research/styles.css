@@ -446,3 +446,105 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   margin-inline-end: var(--size-2-3);
   border-radius: 50%;
 }
+
+/* Argument tree (mockup 3) */
+.fan-tree-node {
+  border-left: 2px solid var(--background-modifier-border);
+  padding-left: var(--size-4-3);
+  margin: var(--size-4-2) 0;
+}
+
+.fan-tree-conclusion {
+  background-color: var(--background-secondary);
+  border-radius: var(--radius-s);
+  padding: var(--size-4-2) var(--size-4-3);
+}
+
+.fan-tree-list {
+  list-style: none;
+  padding-left: var(--size-4-3);
+  margin: var(--size-4-1) 0;
+}
+
+.fan-tree-item {
+  margin: var(--size-4-2) 0;
+}
+
+.fan-tree-cap {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-1);
+}
+
+.fan-tree-label {
+  font-family: var(--font-monospace);
+  color: var(--text-accent);
+}
+
+.fan-tree-developed .fan-tree-status,
+.fan-tree-addressed .fan-tree-status {
+  color: var(--color-green);
+}
+
+.fan-tree-bare .fan-tree-status,
+.fan-tree-open .fan-tree-status {
+  color: var(--color-yellow);
+}
+
+.fan-tree-defeater > div:not(.fan-tree-cap):not(.fan-tree-node) {
+  color: var(--fan-contradicts);
+}
+
+.fan-tree-finding {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.fan-tree-action {
+  font-size: var(--font-ui-smaller);
+  padding: 0 var(--size-4-2);
+  height: auto;
+}
+
+/* Review panel */
+.fan-review-item {
+  display: flex;
+  gap: var(--size-4-2);
+  align-items: flex-start;
+  padding: var(--size-4-1) 0;
+}
+
+.fan-review-item > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.fan-review-chunk {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.fan-review-verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-1);
+  margin: var(--size-4-2) 0;
+}
+
+/* FAN panel findings builder */
+.fan-panel-finding.fan-stance-premise {
+  border-left: 2px solid var(--fan-supports);
+}
+
+.fan-panel-finding.fan-stance-defeater {
+  border-left: 2px solid var(--fan-contradicts);
+}
+
+/* Reading view: finding labels that open their source */
+.fan-finding-link {
+  cursor: var(--cursor-link);
+  text-decoration: none;
+}

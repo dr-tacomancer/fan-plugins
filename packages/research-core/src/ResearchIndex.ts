@@ -1,6 +1,6 @@
 /**
  * The in-memory research index: questions ↔ claims ↔ evidence ↔ arguments, built from note
- * properties only (`docs/implementation-plan.md` §4.5, §5.1).
+ * properties and argument notes' FAN text (`docs/implementation-plan.md` §4.5, §5.1).
  *
  * @remarks
  * The host feeds it notes (`load` once, then `upsert`, `remove`, `rename`) and supplies link
@@ -11,6 +11,7 @@
  * the parsed notes, because a new or renamed note can make other notes' links resolve
  * differently. Deriving reads no files and is cheap next to parsing.
  */
+import { parse, type Argument, type FanDocument } from "fan-core";
 import {
   balanceOf,
   directionsFor,
@@ -18,6 +19,17 @@ import {
   type Direction,
   type DirectionOptions,
 } from "./analysis";
+import {
+  argumentDirections,
+  argumentTree,
+  checkArgument,
+  rootOf,
+  scopeOf,
+  type ArgumentLookup,
+  type ArgumentTree,
+  type ResearchDiagnostic,
+  type Scope,
+} from "./arguments";
 import { compare } from "./compare";
 import { parseNote } from "./parseNote";
 import type {
@@ -45,6 +57,11 @@ export interface NoteInput {
   properties: unknown;
   /** When the note last changed, in ms since the epoch; used to order recently linked findings. */
   modified?: number;
+  /**
+   * The text of the note's first `fan` block, without its fence; undefined when it has none.
+   * Kept only for argument notes, which hold one argument (ADR-0001).
+   */
+  fan?: string;
 }
 
 /** A host-supplied timer, so the index runs on any host's scheduler. */
@@ -137,6 +154,8 @@ interface Entry {
   basename: string;
   /** When it last changed, in ms since the epoch, if the host said. */
   modified?: number;
+  /** For an argument note: its FAN, parsed without outside context. */
+  fan?: FanDocument;
 }
 
 /** Everything derived from the parsed notes. */
@@ -147,6 +166,14 @@ interface Derived {
   evidenceByClaim: Map<NoteId, EvidenceEntry[]>;
   /** Root arguments by claim. */
   rootsByClaim: Map<NoteId, ArgumentNote[]>;
+  /** The claim each root argument resolves to, by argument. */
+  claimByArgument: Map<NoteId, NoteId>;
+  /** The parent each child argument resolves to, by child. */
+  parentByArgument: Map<NoteId, NoteId>;
+  /** Child arguments by parent, ordered by id. */
+  childrenByArgument: Map<NoteId, ArgumentNote[]>;
+  /** The note each parsed argument comes from. */
+  noteByArgument: Map<Argument, NoteId>;
   /** Findings by id. */
   findings: Map<string, FindingEntry>;
   /** Problems found while resolving links. */
@@ -181,7 +208,7 @@ const GLOBAL_TIMER: Timer = {
  * index.claimsOf("Research Questions/Q-03.md");
  * ```
  */
-export class ResearchIndex {
+export class ResearchIndex implements ArgumentLookup {
   /** Parsed notes by id, with their parse problems. Only research notes are kept. */
   private readonly notes = new Map<NoteId, Entry>();
   /** Queued changes: a note to (re)parse, or null to remove it. */
@@ -378,6 +405,104 @@ export class ResearchIndex {
   }
 
   /**
+   * The parsed FAN of an argument note.
+   *
+   * @remarks
+   * Parsed without outside context, so a child's references to its parent's labels show as
+   * `FAN-ref` errors in its diagnostics; use {@link ResearchIndex.scopeOf} when checking a child.
+   *
+   * @param id - The note's id.
+   * @returns The document, or undefined when the note isn't an argument note or has no FAN.
+   */
+  fanOf(id: NoteId): FanDocument | undefined {
+    return this.notes.get(id)?.fan;
+  }
+
+  /**
+   * The argument note an argument note's `parent` links to.
+   *
+   * @param id - The child's id.
+   * @returns The parent's id, or undefined when there is no `parent` or it doesn't resolve to an
+   *   argument note.
+   */
+  parentOf(id: NoteId): NoteId | undefined {
+    return this.derived.parentByArgument.get(id);
+  }
+
+  /**
+   * The claim a root argument's `claim` links to.
+   *
+   * @param id - The argument's id.
+   * @returns The claim's id, or undefined when there is no `claim` or it doesn't resolve to one.
+   */
+  claimOf(id: NoteId): NoteId | undefined {
+    return this.derived.claimByArgument.get(id);
+  }
+
+  /**
+   * The child arguments of an argument note: those whose `parent` links to it.
+   *
+   * @param id - The parent's id.
+   * @returns The children, ordered by id.
+   */
+  childrenOf(id: NoteId): ArgumentNote[] {
+    return this.derived.childrenByArgument.get(id) ?? [];
+  }
+
+  /**
+   * The note a parsed argument comes from.
+   *
+   * @param argument - An argument from {@link ResearchIndex.fanOf}.
+   * @returns The note's id, or undefined for an argument the index didn't parse.
+   */
+  noteOfArgument(argument: Argument): NoteId | undefined {
+    return this.derived.noteByArgument.get(argument);
+  }
+
+  /**
+   * The root of an argument note's tree (§4.2).
+   *
+   * @param id - An argument note.
+   * @returns The note itself when it has no `parent`, else the top of its parent chain;
+   *   undefined when the chain loops or breaks.
+   */
+  rootOf(id: NoteId): NoteId | undefined {
+    return rootOf(this, id);
+  }
+
+  /**
+   * The labels and bindings an argument note inherits from its parent chain (§5.1).
+   *
+   * @param id - The note.
+   * @returns The scope, to pass to `parse` as `externalLabels` and `externalBindings`.
+   */
+  scopeOf(id: NoteId): Scope {
+    return scopeOf(this, id);
+  }
+
+  /**
+   * The compound argument tree under an argument note, across notes (§3.4).
+   *
+   * @param id - The note at the top.
+   * @returns The tree, or undefined when the note has no parsed argument.
+   */
+  argumentTree(id: NoteId): ArgumentTree | undefined {
+    return argumentTree(this, id);
+  }
+
+  /**
+   * The diagnostics of an argument note that need the vault: `FAN-link`, and `FAN-ref` for
+   * findings (§3.3).
+   *
+   * @param id - The note.
+   * @param doc - Its FAN as the editor holds it, parsed (ideally with {@link ResearchIndex.scopeOf}).
+   * @returns The diagnostics, with offsets into `doc.text`.
+   */
+  checkArgument(id: NoteId, doc: FanDocument): ResearchDiagnostic[] {
+    return checkArgument(this, id, doc);
+  }
+
+  /**
    * A finding and its source, by finding id.
    *
    * @param id - The finding id.
@@ -427,8 +552,9 @@ export class ResearchIndex {
   }
 
   /**
-   * The research directions of a question: thin and stale evidence, evaluation disagreements
-   * and assessment mismatches (§5.2).
+   * The research directions of a question: open defeaters, bare premises, thin and stale
+   * evidence, evaluation disagreements, unaddressed contradictions and assessment mismatches
+   * (§5.2).
    *
    * @param questionId - The question's id.
    * @param options - Thresholds and the current year.
@@ -440,6 +566,7 @@ export class ResearchIndex {
       (id) => this.evidenceFor(id),
       this.scale,
       options,
+      (claim) => argumentDirections(this, claim, this.evidenceFor(claim)),
     );
   }
 
@@ -529,12 +656,14 @@ export class ResearchIndex {
       weights: this.scale,
     });
     if (parsed.note) {
-      this.notes.set(input.id, {
+      const entry: Entry = {
         note: parsed.note,
         problems: parsed.problems,
         basename: input.basename,
-        ...(input.modified === undefined ? {} : { modified: input.modified }),
-      });
+      };
+      if (input.modified !== undefined) entry.modified = input.modified;
+      if (parsed.note.kind === "argument" && input.fan !== undefined) entry.fan = parse(input.fan);
+      this.notes.set(input.id, entry);
     }
   }
 
@@ -588,16 +717,44 @@ export class ResearchIndex {
             push(lookups.claimsByQuestion, qid, note);
           }
         }
-      } else if (note.kind === "argument" && note.claim !== undefined) {
-        const cid = target(note.claim, note, "claim", "claim");
-        if (cid) push(lookups.rootsByClaim, cid, note);
-      } else if (note.kind === "argument" && note.parent !== undefined) {
-        target(note.parent, note, "parent", "argument");
+      } else if (note.kind === "argument") {
+        this.deriveArgument(note, lookups, target);
       } else if (note.kind === "source") {
         this.deriveSource(note, lookups, target);
       }
     }
     return lookups;
+  }
+
+  /**
+   * Add an argument note's claim, parent and parsed arguments to the lookups.
+   *
+   * @remarks
+   * `claim` and `parent` are both followed even when a note has both (a `FAN-link` error), so
+   * the note still shows up in the trees.
+   *
+   * @param note - The argument note.
+   * @param lookups - The lookups being built.
+   * @param target - Resolves a link to a note of a kind, recording a problem when it can't.
+   */
+  private deriveArgument(note: ArgumentNote, lookups: Derived, target: ResolveTarget): void {
+    if (note.claim !== undefined) {
+      const cid = target(note.claim, note, "claim", "claim");
+      if (cid) {
+        push(lookups.rootsByClaim, cid, note);
+        lookups.claimByArgument.set(note.id, cid);
+      }
+    }
+    if (note.parent !== undefined) {
+      const pid = target(note.parent, note, "parent", "argument");
+      if (pid) {
+        lookups.parentByArgument.set(note.id, pid);
+        push(lookups.childrenByArgument, pid, note);
+      }
+    }
+    for (const argument of this.notes.get(note.id)?.fan?.arguments ?? []) {
+      lookups.noteByArgument.set(argument, note.id);
+    }
   }
 
   /**
@@ -638,10 +795,34 @@ export class ResearchIndex {
   private questionViews(): Map<NoteId, string> {
     const views = new Map<NoteId, string>();
     for (const q of this.questions()) {
-      const claims = this.claimsOf(q.id).map((c) => [c, this.evidenceFor(c.id)]);
+      const claims = this.claimsOf(q.id).map((c) => [
+        c,
+        this.evidenceFor(c.id),
+        this.rootArgumentsOf(c.id).flatMap((root) => this.treeNotes(root.id)),
+      ]);
       views.set(q.id, JSON.stringify([q, claims]));
     }
     return views;
+  }
+
+  /**
+   * The argument notes in a tree, with their FAN text, as plain data for {@link questionViews}.
+   *
+   * @param id - The note at the top.
+   * @returns Each note in the tree (parents before children) with its FAN text.
+   */
+  private treeNotes(id: NoteId): [ArgumentNote, string | undefined][] {
+    const out: [ArgumentNote, string | undefined][] = [];
+    const seen = new Set<NoteId>();
+    const visit = (nid: NoteId): void => {
+      const note = this.notes.get(nid);
+      if (seen.has(nid) || note?.note.kind !== "argument") return;
+      seen.add(nid);
+      out.push([note.note, note.fan?.text]);
+      for (const child of this.childrenOf(nid)) visit(child.id);
+    };
+    visit(id);
+    return out;
   }
 
   /** Start (or restart) the quiet period before queued changes apply. */
@@ -682,6 +863,10 @@ function emptyDerived(): Derived {
     claimsByQuestion: new Map(),
     evidenceByClaim: new Map(),
     rootsByClaim: new Map(),
+    claimByArgument: new Map(),
+    parentByArgument: new Map(),
+    childrenByArgument: new Map(),
+    noteByArgument: new Map(),
     findings: new Map(),
     problems: [],
   };

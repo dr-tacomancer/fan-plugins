@@ -18,7 +18,7 @@ import {
 } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type DecorationSet } from "@codemirror/view";
 import { tokens } from "fan-core";
-import { checkNote, type NoteCheck } from "./noteDiagnostics";
+import { checkNote, type NoteCheck, type NoteResearch } from "./noteDiagnostics";
 import { tokenClasses } from "./tokenClasses";
 
 /** What the extension needs to know from the host. */
@@ -26,8 +26,13 @@ export interface FanEditorOptions {
   /** True when the note in this editor has `type: argument`. */
   isArgumentNote: (state: EditorState) => boolean;
   /**
-   * Call `recheck` whenever the answer of `isArgumentNote` for this editor may have changed, and
-   * return a function that stops doing so. Optional: without it, the editor checks again only
+   * What the research index knows about the note in this editor: its inherited scope and the
+   * index's checks. Optional; without it, only `fan-core`'s checks run.
+   */
+  research?: (state: EditorState) => NoteResearch | undefined;
+  /**
+   * Call `recheck` whenever the answer of `isArgumentNote` or `research` for this editor may have
+   * changed, and return a function that stops doing so. Optional: without it, the editor checks again only
    * when its text changes.
    */
   watchNoteType?: (view: EditorView, recheck: () => void) => () => void;
@@ -51,8 +56,12 @@ const optionsFacet = Facet.define<FanEditorOptions, FanEditorOptions>({
  * @returns The note check for its current text.
  */
 function check(state: EditorState): NoteCheck {
-  const { isArgumentNote } = state.facet(optionsFacet);
-  return checkNote(state.doc.toString(), { isArgumentNote: isArgumentNote(state) });
+  const { isArgumentNote, research } = state.facet(optionsFacet);
+  const context = research?.(state);
+  return checkNote(state.doc.toString(), {
+    isArgumentNote: isArgumentNote(state),
+    ...(context ? { research: context } : {}),
+  });
 }
 
 /**
@@ -95,7 +104,8 @@ export function fanDecorations(noteCheck: NoteCheck): DecorationSet {
  * Turn a note check into CodeMirror lint diagnostics.
  *
  * @param noteCheck - The note's check, from {@link fanCheckField}.
- * @returns One lint diagnostic per FAN diagnostic, with a "wrap in angle brackets" action where it applies.
+ * @returns One lint diagnostic per FAN diagnostic, with its quick fix (such as `Wrap in < >`) as
+ *   an action where there is one.
  */
 export function fanLintDiagnostics(noteCheck: NoteCheck): LintDiagnostic[] {
   return noteCheck.diagnostics.map((d) => {
@@ -106,7 +116,19 @@ export function fanLintDiagnostics(noteCheck: NoteCheck): LintDiagnostic[] {
       message: d.message,
       source: `${d.rule} (${d.code})`,
     };
-    if (d.fix) {
+    const fix = d.fix;
+    // Only FAN-5 carries the wrap fix; it keeps whatever the author typed inside the range since
+    // the lint ran, where other fixes replace the range outright.
+    if (fix && d.code !== "FAN-5") {
+      out.actions = [
+        {
+          name: d.fixLabel ?? "Fix",
+          // The fix covers the diagnostic's range; use the positions CodeMirror passes in, which
+          // are mapped through any edits made since the lint ran.
+          apply: (view, from, to) => view.dispatch({ changes: { from, to, insert: fix.insert } }),
+        },
+      ];
+    } else if (fix) {
       out.actions = [
         {
           name: "Wrap in < >",

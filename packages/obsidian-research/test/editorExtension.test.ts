@@ -131,3 +131,37 @@ describe("fanEditorExtension", () => {
     expect(d?.severity).toBe("hint");
   });
 });
+
+describe("fanLintDiagnostics: other fixes", () => {
+  it("offers a labelled fix that replaces the diagnostic's range", () => {
+    let state = EditorState.create({ doc: "abc def" });
+    const [d] = fanLintDiagnostics({
+      blocks: [],
+      argumentCount: 0,
+      diagnostics: [
+        {
+          code: "FAN-link",
+          severity: "hint",
+          message: "m",
+          from: 4,
+          to: 7,
+          line: 1,
+          rule: "Note links",
+          fix: { from: 4, to: 7, insert: "xyz" },
+          fixLabel: "Sync conclusion to claim title",
+        },
+      ],
+    });
+    expect(d!.actions?.map((a) => a.name)).toEqual(["Sync conclusion to claim title"]);
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch(spec: Parameters<EditorState["update"]>[0]) {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+    d!.actions![0]!.apply(view, d!.from, d!.to);
+    expect(state.doc.toString()).toBe("abc xyz");
+  });
+});

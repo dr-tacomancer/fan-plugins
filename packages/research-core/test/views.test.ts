@@ -131,7 +131,9 @@ describe("dashboardModel", () => {
       { label: "Claims", value: 2, detail: "1 thin" },
       { label: "Findings", value: 4, detail: "2 support · 2 contradict" },
       { label: "Arguments", value: 2, detail: "1 unreviewed" },
-      { label: "Directions", value: 3, detail: "" },
+      // 3 evidence directions, plus 2 unaddressed contradictions (M5): no FAN cites either
+      // contradicting finding.
+      { label: "Directions", value: 5, detail: "" },
     ]);
   });
 
@@ -154,15 +156,17 @@ describe("dashboardModel", () => {
         assessment: "accepted",
         detail: "4 findings · 3 sources",
         arguments: [
-          { id: "C1.md", title: "C1", verdict: "sound-form" },
-          { id: "C2.md", title: "C2", verdict: "unreviewed" },
+          { id: "C1.md", title: "C1", verdict: "sound-form", detail: "no FAN yet" },
+          { id: "C2.md", title: "C2", verdict: "unreviewed", detail: "no FAN yet" },
         ],
       },
     ]);
   });
 
   it("words each research direction and offers actions", () => {
-    expect(model.directions).toEqual([
+    // Argument-based directions are covered in argumentViews.test.ts.
+    const evidenceKinds = ["thin", "stale", "evaluation-disagreement", "assessment-mismatch"];
+    expect(model.directions.filter((d) => evidenceKinds.includes(d.kind))).toEqual([
       {
         kind: "thin",
         tag: "thin",

@@ -2,7 +2,7 @@
  * Tests for `findFanFences`: locating the bodies of `fan` code blocks in a Markdown note.
  */
 import { describe, expect, it } from "vitest";
-import { findFanFences } from "../src/fan/fences";
+import { findFanFences, firstFanText } from "../src/fan/fences";
 
 /**
  * The body text of each fan fence found.
@@ -65,5 +65,12 @@ describe("findFanFences", () => {
   it("handles CRLF line endings", () => {
     const md = "```fan\r\nA\r\n```\r\n";
     expect(bodies(md)).toEqual(["A\r"]);
+  });
+});
+
+describe("firstFanText", () => {
+  it("returns the first fan block's body, or undefined when there is none", () => {
+    expect(firstFanText("# T\n```js\nx\n```\n```fan\nA\n```\n```fan\nB\n```\n")).toBe("A");
+    expect(firstFanText("# T\n")).toBeUndefined();
   });
 });

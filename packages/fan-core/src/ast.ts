@@ -154,7 +154,8 @@ export type Severity = "error" | "warning" | "hint";
 /**
  * Stable diagnostic codes (`docs/implementation-plan.md` §3.3). `validate` emits the codes for
  * FAN's syntax rules and `FAN-ref`; `checkAtomic` emits `FAN-atomic` for the host to apply to
- * argument notes; the plugin adds the codes that need the vault.
+ * argument notes; `research-core` adds the codes that need the research index (`FAN-link`, and
+ * `FAN-ref` for findings).
  */
 export type DiagnosticCode =
   | "FAN-4a"
@@ -167,6 +168,7 @@ export type DiagnosticCode =
   | "FAN-7"
   | "FAN-E"
   | "FAN-ref"
+  | "FAN-link"
   | "FAN-atomic";
 
 /** A problem found in FAN text. */
