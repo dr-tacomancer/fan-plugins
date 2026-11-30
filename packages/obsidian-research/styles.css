@@ -9,3 +9,154 @@ body {
   --fan-supports: var(--color-blue);
   --fan-contradicts: var(--color-orange);
 }
+
+/* FAN highlighting, shared by the editor (CodeMirror marks) and the reading view. */
+.fan-kp {
+  color: var(--text-accent);
+  font-weight: var(--font-semibold);
+}
+
+.fan-kp-unless {
+  color: var(--color-orange);
+}
+
+.fan-term {
+  text-decoration: underline dotted var(--text-accent);
+  text-underline-offset: 3px;
+}
+
+.fan-label,
+.fan-ref,
+.fan-finding-label {
+  color: var(--text-accent);
+  background-color: var(--background-modifier-hover);
+  border-radius: var(--radius-s);
+}
+
+.fan-finding-label {
+  color: var(--color-cyan);
+}
+
+.fan-comment {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+/* Reading view. */
+.fan-reading {
+  background-color: var(--code-background);
+  border-radius: var(--radius-m);
+  font-family: var(--font-monospace);
+  font-size: var(--code-size);
+}
+
+.fan-reading-body {
+  padding: var(--size-4-3) var(--size-4-4);
+}
+
+.fan-line {
+  min-height: 1lh;
+  white-space: pre-wrap;
+}
+
+.fan-reading .fan-label,
+.fan-reading .fan-ref,
+.fan-reading .fan-finding-label {
+  padding: 0 var(--size-2-1);
+}
+
+.fan-footer {
+  border-top: var(--border-width) solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller);
+  padding: var(--size-2-2) var(--size-4-4);
+}
+
+.fan-footer-invalid {
+  color: var(--text-error);
+}
+
+/* FAN panel (right sidebar). */
+.fan-panel {
+  padding: var(--size-4-2);
+}
+
+.fan-panel-title {
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--size-4-2);
+}
+
+.fan-panel-heading {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.05em;
+  margin-bottom: var(--size-2-2);
+  text-transform: uppercase;
+}
+
+.fan-panel-empty {
+  color: var(--text-muted);
+}
+
+.fan-panel-item {
+  align-items: flex-start;
+  border-radius: var(--radius-s);
+  cursor: var(--cursor);
+  display: flex;
+  gap: var(--size-2-3);
+  padding: var(--size-2-2);
+}
+
+.fan-panel-item:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.fan-panel-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.fan-panel-where {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.fan-panel-error .fan-panel-icon {
+  color: var(--text-error);
+}
+
+.fan-panel-warning .fan-panel-icon {
+  color: var(--text-warning);
+}
+
+.fan-panel-hint .fan-panel-icon {
+  color: var(--text-muted);
+}
+
+.fan-panel-summary {
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+  margin-top: var(--size-4-2);
+}
+
+.fan-panel-summary.fan-panel-valid {
+  color: var(--text-success);
+}
+
+.fan-panel-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.fan-panel-icon .svg-icon {
+  height: var(--icon-s);
+  width: var(--icon-s);
+}
+
+.fan-panel-summary {
+  align-items: center;
+  display: flex;
+  gap: var(--size-2-2);
+}

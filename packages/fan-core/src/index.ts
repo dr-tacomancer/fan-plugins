@@ -6,10 +6,14 @@
  * Pure TypeScript with no runtime dependencies: every function takes text in and returns data
  * out. `parse` lexes, parses and validates FAN text; `format` prints it canonically;
  * `buildGraph` links arguments into trees with premise and defeater status and review items.
- * See `docs/implementation-plan.md` §3.
+ * The presentation helpers (`tokens`, `renderLines`, `summarize`, `wrapTermFix`, `checkAtomic`)
+ * hold everything an editor host needs that doesn't depend on the host, so another editor (such
+ * as a Logseq plugin) can reuse them. See `docs/implementation-plan.md` §3.
  */
 
 export type * from "./ast";
+export { checkAtomic } from "./atomic";
+export { wrapTermFix, type TextEdit } from "./fixes";
 export { format, type FormatOptions } from "./format";
 export {
   buildGraph,
@@ -40,4 +44,7 @@ export {
   type MarkedTerm,
 } from "./lexer";
 export { parse } from "./parser";
+export { renderLines, type RenderLine, type Segment } from "./render";
+export { hasErrors, summarize } from "./summary";
+export { tokens, type Token, type TokenKind, type TokenOptions } from "./tokens";
 export { validate, type ValidateOptions } from "./validate";

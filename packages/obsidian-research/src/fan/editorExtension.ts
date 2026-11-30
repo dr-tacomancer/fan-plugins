@@ -1,0 +1,159 @@
+/**
+ * CodeMirror 6 support for `fan` code blocks in Live Preview and source mode: highlighting
+ * decorations and lint diagnostics with quick fixes (`docs/implementation-plan.md` §5.3).
+ *
+ * @remarks
+ * Free of `obsidian` imports so it runs under Vitest. Whether a note is an argument note comes
+ * from the host through {@link FanEditorOptions}; `main.ts` answers it from the metadata cache,
+ * and tells the editor to check again when that cache changes.
+ */
+import { linter, type Diagnostic as LintDiagnostic } from "@codemirror/lint";
+import {
+  Facet,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type EditorState,
+  type Extension,
+} from "@codemirror/state";
+import { Decoration, EditorView, ViewPlugin, type DecorationSet } from "@codemirror/view";
+import { tokens } from "fan-core";
+import { checkNote, type NoteCheck } from "./noteDiagnostics";
+import { tokenClasses } from "./tokenClasses";
+
+/** What the extension needs to know from the host. */
+export interface FanEditorOptions {
+  /** True when the note in this editor has `type: argument`. */
+  isArgumentNote: (state: EditorState) => boolean;
+  /**
+   * Call `recheck` whenever the answer of `isArgumentNote` for this editor may have changed, and
+   * return a function that stops doing so. Optional: without it, the editor checks again only
+   * when its text changes.
+   */
+  watchNoteType?: (view: EditorView, recheck: () => void) => () => void;
+}
+
+/**
+ * Tells the editor to check its note again although the text is unchanged, for example after
+ * the note's `type` property changed in the metadata cache.
+ */
+export const recheckNote = StateEffect.define<null>();
+
+/** The host's options; the last one provided wins. */
+const optionsFacet = Facet.define<FanEditorOptions, FanEditorOptions>({
+  combine: (values) => values.at(-1) ?? { isArgumentNote: () => false },
+});
+
+/**
+ * Check the note held by a state.
+ *
+ * @param state - The editor state.
+ * @returns The note check for its current text.
+ */
+function check(state: EditorState): NoteCheck {
+  const { isArgumentNote } = state.facet(optionsFacet);
+  return checkNote(state.doc.toString(), { isArgumentNote: isArgumentNote(state) });
+}
+
+/**
+ * The parsed `fan` blocks and diagnostics of the note, recomputed when the text changes.
+ *
+ * @remarks
+ * Both decorations and lint read this field, so each edit parses the note once. A
+ * {@link recheckNote} effect also triggers a check. The whole note
+ * is parsed again on each change; argument notes are small, and lint runs after CodeMirror's
+ * default debounce.
+ */
+export const fanCheckField = StateField.define<NoteCheck>({
+  create: check,
+  update: (value, tr) =>
+    tr.docChanged || tr.effects.some((e) => e.is(recheckNote)) ? check(tr.state) : value,
+});
+
+/**
+ * Highlighting decorations for every `fan` block of a note.
+ *
+ * @param noteCheck - The note's check, from {@link fanCheckField}.
+ * @returns Mark decorations in note offsets, one per token.
+ */
+export function fanDecorations(noteCheck: NoteCheck): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  for (const { fence, doc } of noteCheck.blocks) {
+    for (const token of tokens(doc)) {
+      if (token.to <= token.from) continue;
+      builder.add(
+        fence.from + token.from,
+        fence.from + token.to,
+        Decoration.mark({ class: tokenClasses(token.kind, token.keyphrase).join(" ") }),
+      );
+    }
+  }
+  return builder.finish();
+}
+
+/**
+ * Turn a note check into CodeMirror lint diagnostics.
+ *
+ * @param noteCheck - The note's check, from {@link fanCheckField}.
+ * @returns One lint diagnostic per FAN diagnostic, with a "wrap in angle brackets" action where it applies.
+ */
+export function fanLintDiagnostics(noteCheck: NoteCheck): LintDiagnostic[] {
+  return noteCheck.diagnostics.map((d) => {
+    const out: LintDiagnostic = {
+      from: d.from,
+      to: d.to,
+      severity: d.severity,
+      message: d.message,
+      source: `${d.rule} (${d.code})`,
+    };
+    if (d.fix) {
+      out.actions = [
+        {
+          name: "Wrap in < >",
+          // Use the positions CodeMirror passes in, not the fix's: they are mapped through any
+          // edits made since the lint ran. The fix always covers exactly the diagnostic's range.
+          apply: (view, from, to) => {
+            view.dispatch({
+              changes: [
+                { from, insert: "<" },
+                { from: to, insert: ">" },
+              ],
+            });
+          },
+        },
+      ];
+    }
+    return out;
+  });
+}
+
+/**
+ * The editor extension: the note check, its highlighting and its lint.
+ *
+ * @param options - What the host knows about the note.
+ * @returns An extension for `Plugin.registerEditorExtension`.
+ *
+ * @example
+ * ```ts
+ * this.registerEditorExtension(fanEditorExtension({ isArgumentNote: (state) => false }));
+ * ```
+ */
+export function fanEditorExtension(options: FanEditorOptions): Extension {
+  const { watchNoteType } = options;
+  return [
+    optionsFacet.of(options),
+    fanCheckField,
+    ...(watchNoteType
+      ? [
+          ViewPlugin.define((view) => ({
+            destroy: watchNoteType(view, () => view.dispatch({ effects: recheckNote.of(null) })),
+          })),
+        ]
+      : []),
+    EditorView.decorations.from(fanCheckField, fanDecorations),
+    linter((view) => fanLintDiagnostics(view.state.field(fanCheckField)), {
+      needsRefresh: (update) =>
+        update.transactions.some((tr) => tr.effects.some((e) => e.is(recheckNote))),
+    }),
+  ];
+}
