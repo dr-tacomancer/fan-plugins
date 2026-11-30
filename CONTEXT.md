@@ -48,6 +48,11 @@ _Avoid_: Polarity, direction
 How much an evidence link counts toward its claim: weak, moderate, or strong.
 _Avoid_: Strength (reserved for FAN reasoning)
 
+**Evidence balance**:
+A claim's total supporting weight next to its total contradicting weight. It is never merged into
+one score.
+_Avoid_: Score, net evidence
+
 ### Arguments (FAN)
 
 **Argument**:
@@ -57,6 +62,9 @@ _Avoid_: Proof, case
 
 **Root argument**:
 An argument whose conclusion is a claim. A claim can have several root arguments, for and against.
+
+**Unattached argument**:
+An argument that is neither a root argument nor a child of another argument.
 
 **Compound argument**:
 A tree of arguments in which each child develops a premise of its parent or counters one of its

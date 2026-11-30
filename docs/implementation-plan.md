@@ -131,24 +131,27 @@ Spans let the editor map diagnostics and builder inserts back to exact text posi
 
 Each rule gets a stable diagnostic code so editor and sidebar messages stay consistent:
 
-| Code         | Rule             | Check                                                                                                                                                                     |
-| ------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FAN-4a`     | Conclusion block | `believing` followed by exactly one chunk                                                                                                                                 |
-| `FAN-4b`     | Reasoning block  | explicit: one chunk, then a premise block; implicit: one or more chunks                                                                                                   |
-| `FAN-4c`     | Premise block    | non-empty                                                                                                                                                                 |
-| `FAN-4d`     | Binding block    | each chunk has `text : text`                                                                                                                                              |
-| `FAN-4e`     | Defeater block   | non-empty                                                                                                                                                                 |
-| `FAN-5`      | Rule 5           | a bound term appears unmarked elsewhere (warning)                                                                                                                         |
-| `FAN-6`      | Rule 6           | block order: conclusion, reasoning, then bindings and defeaters in either order                                                                                           |
-| `FAN-7`      | Rule 7           | label on a keyphrase chunk, or an empty `{}`                                                                                                                              |
-| `FAN-E`      | Rule E           | the same term bound to different values in one document; the plugin also checks it live across the whole compound argument                                                |
-| `FAN-ref`    | (plugin)         | a `{label}` reference to a label that doesn't exist; duplicate labels; a finding label whose finding doesn't exist                                                        |
-| `FAN-link`   | (plugin)         | a child's `believing {P1}` disagrees with its `supports`; a root argument's conclusion differs from its claim's title (hint, with a "sync conclusion to claim title" fix) |
-| `FAN-atomic` | (plugin)         | an argument note holds more than one argument (warning, with a "split into child note" fix)                                                                               |
+| Code         | Rule             | Check                                                                                                                                                                                                                                                            |
+| ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FAN-4a`     | Conclusion block | `believing` followed by exactly one chunk                                                                                                                                                                                                                        |
+| `FAN-4b`     | Reasoning block  | explicit: one chunk, then a premise block; implicit: one or more chunks                                                                                                                                                                                          |
+| `FAN-4c`     | Premise block    | non-empty                                                                                                                                                                                                                                                        |
+| `FAN-4d`     | Binding block    | each chunk has `text : text`                                                                                                                                                                                                                                     |
+| `FAN-4e`     | Defeater block   | non-empty                                                                                                                                                                                                                                                        |
+| `FAN-5`      | Rule 5           | a bound term appears unmarked elsewhere (warning)                                                                                                                                                                                                                |
+| `FAN-6`      | Rule 6           | block order: conclusion, reasoning, then bindings and defeaters in either order                                                                                                                                                                                  |
+| `FAN-7`      | Rule 7           | label on a keyphrase chunk, or an empty `{}`                                                                                                                                                                                                                     |
+| `FAN-E`      | Rule E           | the same term bound to different values in one document; the plugin also checks it live across the whole compound argument                                                                                                                                       |
+| `FAN-ref`    | (plugin)         | a `{label}` reference to a label that doesn't exist; duplicate labels; a finding label whose finding doesn't exist                                                                                                                                               |
+| `FAN-link`   | (plugin)         | a child's `believing {P1}` disagrees with its `supports`; a root argument's conclusion differs from its claim's title (hint, with a "sync conclusion to claim title" fix); an argument has both `claim` and `parent` (error), or neither (warning: _unattached_) |
+| `FAN-atomic` | (plugin)         | an argument note holds more than one argument (warning, with a "split into child note" fix)                                                                                                                                                                      |
 
 A finding label (prefix `f-`) used more than once is not a duplicate: it cites the same finding each
 time ([ADR-0002](adr/0002-findings-separate-from-evidence-links.md)). `fan-core` treats a label as a
 finding label through a predicate the caller supplies, defaulting to the `f-` prefix.
+
+M2 ships the `fan-core` codes and `FAN-atomic`. `FAN-link` and the unknown-finding part of
+`FAN-ref` need the ResearchIndex, so they arrive in M5.
 
 Rules A–D are not validated. `graph.ts` exposes them as **review items** per argument, which the
 review sidebar turns into a checklist (mockup 3). For a counter-argument, the checklist also asks
@@ -188,7 +191,7 @@ lookup.
 | `research-question` | `Research Questions/<topic>/`       | `status` (its claims are derived from the claims' `questions`)                                                                                  |
 | `claim`             | `<topic>/Claims/`                   | `questions` (list of links), `assessment`; title written as a proposition                                                                       |
 | `argument`          | `<topic>/Arguments/`                | root: `claim`; child: `parent` plus `supports` or `addresses`; `fan-verdict`; body has exactly one ` ```fan ` block holding one atomic argument |
-| `source`            | `Literature Notes/` (citekey names) | `source-type`, `authors`, `year`, `doi`, `quality`, `findings`, `evidence`; evaluations also have `method`, `result`, `confidence`              |
+| `source`            | `Literature Notes/` (citekey names) | `citekey`, `source-type`, `authors`, `year`, `doi`, `quality`, `findings`, `evidence`; evaluations also have `method`, `result`, `confidence`   |
 
 - **Claims are always separate notes**, so that evidence links and root arguments can link to them,
   and one claim can serve several questions.
@@ -198,6 +201,14 @@ lookup.
   replication or measurement. Its findings work exactly like a published source's.
 - **`fan-verdict`** (`unreviewed | needs-work | sound-form`) records the review against Rules A–D.
   It judges the argument's form, not whether its conclusion is true.
+- **Root or child**: an argument with `claim` is a root argument, and one with `parent` is a child.
+  Both is a `FAN-link` error. Neither makes it _unattached_: a warning, and the tracker panel lists
+  it so it isn't lost.
+- **`citekey`** defaults to the note's filename when the source is created. Finding ids are built
+  from it (§4.3).
+- **Templates**: each note type has a built-in template (a frontmatter skeleton plus a few headings).
+  A setting can point any type at a template file in the vault instead. Placeholders are plain
+  (`{{title}}`, `{{date}}`, `{{claim}}`), with no Templater dependency.
 
 ### 4.2 One argument per note (decided)
 
@@ -234,9 +245,12 @@ fan-verdict: unreviewed
 - **Builder commands** create the child note ("Develop premise P2", "Counter defeater D1"), fill in
   its frontmatter and a FAN skeleton, and open it.
 - **A second argument in the same note** gets a `FAN-atomic` warning with a "split into child note" fix.
-- **Export** walks the tree depth-first and joins the notes into one FAN document, with the
-  bindings merged at the top. Note-local labels are rewritten to their path in the tree (for example
-  `{C1.P2.P1}`) so siblings don't collide. Finding labels are left unchanged
+- **Export** works on one root argument at a time. It walks the tree depth-first and joins the
+  notes into one FAN document, with the bindings merged at the top. The root keeps its labels. Each
+  child's labels are prefixed with the label of the parent premise or defeater it hangs off, nesting
+  down the tree: P1 in the child that develops P2 becomes `{P2.P1}`. Labels inside
+  `% addresses {…}` comments are rewritten too. Finding labels are left unchanged. If a rewritten
+  label clashes with an existing one, export stops and names both labels
   ([ADR-0003](adr/0003-export-qualifies-labels.md)).
 - **Rule E** is checked live across the whole tree in the FAN panel, using the same parent-chain
   resolution as labels. Export warns if a conflict remains.
@@ -253,19 +267,21 @@ the editor. It writes through `app.fileManager.processFrontMatter`.
 
 ```yaml
 findings:
-  - id: f-lee2025-1 # generated by the modal; never reused or rewritten
+  - id: f-lee2025-k3x9 # generated by the modal; never reused or rewritten
     text: "Lee & Park (2025) observe a >40% recall drop beyond 32k tokens"
     locator: "p. 7, Table 3"
 evidence:
-  - finding: f-lee2025-1
+  - finding: f-lee2025-k3x9
     claim: "[[Sparse attention preserves long-range recall]]"
     stance: contradicts # supports | contradicts | qualifies | related
     weight: moderate # weak | moderate | strong (configurable)
     note: "Steepest for multi-hop questions"
 ```
 
-- **Finding ids** have the form `f-<citekey>-<n>`. They are unique across the vault, never reused
-  after a deletion, and never rewritten, even when the citekey changes.
+- **Finding ids** have the form `f-<citekey>-<suffix>`, where the suffix is 4 random base-36
+  characters, checked against the index for collisions. A random suffix needs no stored counter, so
+  an id can't come back even if the source note is deleted and recreated. Ids are never rewritten,
+  even when the citekey changes.
 - **Weight** is the evidence link's field. "Strength" is reserved for FAN reasoning
   (justified or required).
 - Findings are added by typing or pasting them into the modal. The plugin doesn't import PDF or
@@ -277,7 +293,7 @@ When the builder inserts a finding into an argument, it adds the finding's id as
 
 ```
 is justified by these premises
-   Lee & Park (2025) observe a >40% recall drop beyond 32k tokens {f-lee2025-1}
+   Lee & Park (2025) observe a >40% recall drop beyond 32k tokens {f-lee2025-k3x9}
 ```
 
 This stays valid FAN (Rule 7), survives export, and gives the plugin an exact link back to the
@@ -351,9 +367,14 @@ so tabs survive a restart.
 | Dashboard       | command, ribbon, question note header     | claim balance next to each claim's assessment, argument summaries, research directions |
 | Argument tree   | argument note action, dashboard link      | compound tree with premise/defeater status                                             |
 | Evidence matrix | dashboard, command                        | sources × claims, timeline; selecting a cell updates the sidebar                       |
-| Tracker panel   | right sidebar                             | questions list, recently linked findings                                               |
+| Tracker panel   | right sidebar                             | questions list, recently linked findings, unattached arguments                         |
 | FAN panel       | right sidebar, follows the active note    | diagnostics with quick fixes, findings builder                                         |
 | Review panel    | right sidebar, when an argument is active | Rules A–D checklist, form verdict (written to `fan-verdict`)                           |
+
+The **evidence balance** of a claim is two figures, side by side: supporting weight and
+contradicting weight. Each evidence link counts as its weight's position in the configured scale
+(weak = 1, moderate = 2, strong = 3 by default). `qualifies` and `related` links are shown as counts
+but stay out of the balance.
 
 **Research directions** are computed in one place (`ResearchIndex.directions(question)`) from:
 
@@ -362,11 +383,14 @@ so tabs survive a restart.
   non-`related` evidence link; N defaults to 3;
 - **stale evidence**: claims whose newest linked source is older than the recency window (by the
   source's `year`; default 3 years);
-- evaluations whose findings disagree with published findings on the same claim;
+- **evaluation disagreements**: an evaluation and at least one published source link to the same
+  claim with opposite stances (`supports` vs `contradicts`; `qualifies` never counts);
 - **unaddressed contradictions**: a finding with a `contradicts` link to a claim whose root
   arguments never mention its finding label as a defeater, or in a child that addresses one. The
   action is "add as defeater"; the plugin never edits the argument on its own;
-- claims whose assessment disagrees with their evidence balance.
+- **assessment mismatches**: an `accepted` claim whose contradicting weight exceeds its supporting
+  weight, or a `rejected` claim whose supporting weight exceeds its contradicting weight. `doubted`
+  and `unassessed` are never flagged.
 
 Each has a "promote to claim/question" action that creates a note from a template.
 
@@ -404,16 +428,16 @@ Each has a "promote to claim/question" action that creates a note from a templat
 
 Each milestone is a shippable increment with a clear finish line.
 
-| #   | Milestone                     | Done when                                                                                                             |
-| --- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| M0  | Scaffold                      | monorepo, esbuild, Vitest, lint, CI; empty plugin loads in `test-vault`                                               |
-| M1  | `fan-core` parser + validator | all TM fixtures pass; round-trip formatting is lossless                                                               |
-| M2  | FAN in the editor             | reading-view renderer, CM6 highlighting + lint, FAN panel diagnostics                                                 |
-| M3  | Notes + evidence              | note types, templates, findings + Link-evidence modal, ResearchIndex, `.base` files for questions, claims and sources |
-| M4  | Dashboard + tracker           | mockup 1 working against `test-vault`                                                                                 |
-| M5  | Arguments                     | builder, finding labels, graph status, argument tree + review panel (mockups 2–3)                                     |
-| M6  | Matrix + timeline             | mockup 4                                                                                                              |
-| M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                   |
+| #   | Milestone                     | Done when                                                                                                                             |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | Scaffold                      | monorepo, esbuild, Vitest, lint, CI; empty plugin loads in `test-vault`                                                               |
+| M1  | `fan-core` parser + validator | all TM fixtures pass; round-trip formatting is lossless                                                                               |
+| M2  | FAN in the editor             | reading-view renderer, CM6 highlighting + lint, FAN panel with `fan-core` diagnostics and `FAN-atomic`                                |
+| M3  | Notes + evidence              | note types, built-in templates, findings + Link-evidence modal, ResearchIndex, `.base` files for questions, claims and sources        |
+| M4  | Dashboard + tracker           | mockup 1 working against `test-vault`                                                                                                 |
+| M5  | Arguments                     | builder, finding labels, `FAN-link` and unknown-finding diagnostics, graph status, export, argument tree + review panel (mockups 2–3) |
+| M6  | Matrix + timeline             | mockup 4                                                                                                                              |
+| M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                                   |
 
 M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
 After M6, a short spike checks whether a custom Bases view would be a better home for the evidence
