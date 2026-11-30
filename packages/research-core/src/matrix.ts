@@ -10,7 +10,14 @@
 import { balanceOf } from "./analysis";
 import { compare } from "./compare";
 import type { ResearchIndex } from "./ResearchIndex";
-import { DEFAULT_WEIGHTS, STANCES, type NoteId, type Source, type Stance } from "./types";
+import {
+  DEFAULT_WEIGHTS,
+  isEvaluation,
+  STANCES,
+  type NoteId,
+  type Source,
+  type Stance,
+} from "./types";
 
 /** Options for {@link matrixModel}. */
 export interface MatrixOptions {
@@ -182,16 +189,6 @@ function chipsOf(stances: Map<Stance, number[]> | undefined): MatrixChip[] {
       ? [{ stance, count: 1, weight: only }]
       : [{ stance, count: positions.length }];
   });
-}
-
-/**
- * Whether a source is an evaluation.
- *
- * @param source - The source.
- * @returns True for `source-type: evaluation`.
- */
-function isEvaluation(source: Source): boolean {
-  return source.sourceType === "evaluation";
 }
 
 /**

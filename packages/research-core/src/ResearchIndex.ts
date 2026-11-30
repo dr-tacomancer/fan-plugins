@@ -46,7 +46,7 @@ import type {
   Source,
   Stance,
 } from "./types";
-import { DEFAULT_WEIGHTS } from "./types";
+import { DEFAULT_WEIGHTS, isEvaluation } from "./types";
 
 /** One note as the host hands it over: id, name and properties, never the body. */
 export interface NoteInput {
@@ -599,7 +599,7 @@ export class ResearchIndex implements ArgumentLookup {
       claims: claims.length,
       sources: sources.size,
       findings: new Set(entries.map((e) => e.finding.id)).size,
-      evaluations: [...sources.values()].filter((s) => s.sourceType === "evaluation").length,
+      evaluations: [...sources.values()].filter(isEvaluation).length,
       supportingFindings: findingsWith("supports"),
       contradictingFindings: findingsWith("contradicts"),
       arguments: claims.reduce((sum, c) => sum + this.rootArgumentsOf(c.id).length, 0),

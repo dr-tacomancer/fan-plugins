@@ -118,6 +118,16 @@ export interface Source {
   evidence: EvidenceLink[];
 }
 
+/**
+ * Whether a source is an evaluation: the user's own experiment or replication.
+ *
+ * @param source - The source.
+ * @returns True when its `source-type` is `evaluation`.
+ */
+export function isEvaluation(source: Source): boolean {
+  return source.sourceType === "evaluation";
+}
+
 /** An argument note (`type: argument`): its link properties, not its FAN text. */
 export interface ArgumentNote {
   /** Discriminant. */

@@ -8,7 +8,7 @@
  */
 import { compare } from "./compare";
 import type { EvidenceEntry } from "./ResearchIndex";
-import type { Claim, NoteId, Stance } from "./types";
+import { isEvaluation, type Claim, type NoteId, type Stance } from "./types";
 
 /** The evidence balance of a claim: supporting and contradicting weight, side by side. */
 export interface Balance {
@@ -229,14 +229,13 @@ export function directionsFor(
  * @returns One direction per disagreeing evaluation.
  */
 function disagreements(claim: NoteId, entries: readonly EvidenceEntry[]): Direction[] {
-  const isEvaluation = (e: EvidenceEntry): boolean => e.source.sourceType === "evaluation";
   const opposite: Partial<Record<Stance, Stance>> = {
     supports: "contradicts",
     contradicts: "supports",
   };
   const byEvaluation = new Map<NoteId, Set<Stance>>();
   for (const e of entries) {
-    if (!isEvaluation(e) || !opposite[e.link.stance]) continue;
+    if (!isEvaluation(e.source) || !opposite[e.link.stance]) continue;
     const stances = byEvaluation.get(e.source.id) ?? new Set<Stance>();
     stances.add(e.link.stance);
     byEvaluation.set(e.source.id, stances);
@@ -246,7 +245,7 @@ function disagreements(claim: NoteId, entries: readonly EvidenceEntry[]): Direct
     const against = new Set([...stances].map((s) => opposite[s]));
     const opposing = new Set(
       entries
-        .filter((e) => !isEvaluation(e) && against.has(e.link.stance))
+        .filter((e) => !isEvaluation(e.source) && against.has(e.link.stance))
         .map((e) => e.finding.id),
     );
     if (opposing.size > 0) {
