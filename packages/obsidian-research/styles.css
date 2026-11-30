@@ -54,15 +54,20 @@ body {
   padding: var(--size-4-3) var(--size-4-4);
 }
 
+/* A wrapped line continues indented under its own text (hanging indent), not at the margin. */
 .fan-line {
   min-height: 1lh;
+  padding-inline-start: 4ch;
+  text-indent: -4ch;
   white-space: pre-wrap;
 }
 
+/* Labels are chips: keep each one whole when a line wraps. */
 .fan-reading .fan-label,
 .fan-reading .fan-ref,
 .fan-reading .fan-finding-label {
   padding: 0 var(--size-2-1);
+  white-space: nowrap;
 }
 
 .fan-footer {
@@ -159,4 +164,55 @@ body {
   align-items: center;
   display: flex;
   gap: var(--size-2-2);
+}
+
+/* Lint tooltips in the editor. @codemirror/lint ships light-theme colours and Obsidian has no
+   linter of its own to restyle them, so map them onto the theme's variables. The diagnostics
+   list (`.cm-tooltip-lint`) sits inside CodeMirror's tooltip wrapper (`.cm-tooltip`), and the
+   wrapper carries the light background, so style the wrapper that contains a lint list. The
+   leading `body` outranks CodeMirror's base theme (a generated class plus one). */
+body .cm-tooltip:has(.cm-tooltip-lint) {
+  background-color: var(--background-primary);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-s);
+  color: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-small);
+}
+
+body .cm-tooltip-lint .cm-diagnostic {
+  padding: var(--size-2-3) var(--size-4-2);
+}
+
+body .cm-tooltip-lint .cm-diagnostic-error {
+  border-left-color: var(--text-error);
+}
+
+body .cm-tooltip-lint .cm-diagnostic-warning {
+  border-left-color: var(--text-warning);
+}
+
+body .cm-tooltip-lint .cm-diagnostic-info,
+body .cm-tooltip-lint .cm-diagnostic-hint {
+  border-left-color: var(--text-muted);
+}
+
+body .cm-tooltip-lint .cm-diagnosticSource {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  opacity: 1;
+}
+
+body .cm-tooltip-lint .cm-diagnosticAction {
+  background-color: var(--interactive-accent);
+  border-radius: var(--radius-s);
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-smaller);
+  margin-left: var(--size-4-2);
+  padding: var(--size-2-1) var(--size-4-2);
+}
+
+body .cm-tooltip-lint .cm-diagnosticAction:hover {
+  background-color: var(--interactive-accent-hover);
 }

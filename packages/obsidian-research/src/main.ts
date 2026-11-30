@@ -20,7 +20,13 @@ export default class ResearchPlugin extends Plugin {
    * @returns A promise that resolves once the plugin has loaded.
    */
   override async onload(): Promise<void> {
-    this.registerMarkdownCodeBlockProcessor("fan", renderFanBlock);
+    // Read the note type from the metadata cache, as the editor and the FAN panel do: the
+    // post-processor context's `frontmatter` was not filled in for code blocks in testing.
+    this.registerMarkdownCodeBlockProcessor("fan", (source, el, ctx) =>
+      renderFanBlock(source, el, {
+        isArgumentNote: isArgumentNoteFile(this.app, this.app.vault.getFileByPath(ctx.sourcePath)),
+      }),
+    );
     this.registerEditorExtension(
       fanEditorExtension({
         isArgumentNote: (state) =>

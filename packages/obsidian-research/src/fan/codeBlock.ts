@@ -6,10 +6,14 @@
  * paints it with Obsidian's DOM helpers. Finding labels are shown as chips but not yet linked to
  * their sources; that needs the research index (M5).
  */
-import type { MarkdownPostProcessorContext } from "obsidian";
 import { checkAtomic, hasErrors, parse, renderLines, summarize } from "fan-core";
-import { isArgumentFrontmatter } from "./noteType";
 import { tokenClasses } from "./tokenClasses";
+
+/** What the renderer needs to know about the note the block is in. */
+export interface FanBlockOptions {
+  /** True when the note has `type: argument`, so `FAN-atomic` applies. */
+  isArgumentNote: boolean;
+}
 
 /**
  * Render a `fan` code block for the reading view, with a validation footer.
@@ -22,21 +26,18 @@ import { tokenClasses } from "./tokenClasses";
  *
  * @param source - The code block's body.
  * @param el - The container Obsidian provides; children are appended to it.
- * @param ctx - The post-processor context, used for the note's frontmatter.
+ * @param options - What the host knows about the note, from the metadata cache.
  *
  * @example
  * ```ts
- * this.registerMarkdownCodeBlockProcessor("fan", renderFanBlock);
+ * this.registerMarkdownCodeBlockProcessor("fan", (source, el) =>
+ *   renderFanBlock(source, el, { isArgumentNote: false }),
+ * );
  * ```
  */
-export function renderFanBlock(
-  source: string,
-  el: HTMLElement,
-  ctx: MarkdownPostProcessorContext,
-): void {
+export function renderFanBlock(source: string, el: HTMLElement, options: FanBlockOptions): void {
   const doc = parse(source);
-  const frontmatter: unknown = ctx.frontmatter;
-  const atomic = isArgumentFrontmatter(frontmatter) ? (checkAtomic([doc])[0] ?? []) : [];
+  const atomic = options.isArgumentNote ? (checkAtomic([doc])[0] ?? []) : [];
   const diagnostics = [...doc.diagnostics, ...atomic];
 
   const root = el.createDiv({ cls: "fan-reading" });
