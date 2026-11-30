@@ -5,19 +5,22 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: milestone M3 (notes + evidence) done.** An npm-workspaces monorepo
+**Current state: milestone M4 (dashboard + tracker) done.** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
 Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
 `test/fixtures/`, plus host-neutral presentation helpers: tokens, render model, summary, quick
 fixes, `FAN-atomic` counting), `packages/research-core` (the host-neutral research model: note
-properties → typed model, finding ids, evidence edits, `ResearchIndex`), `packages/obsidian-research`
+properties → typed model, finding ids, evidence edits, `ResearchIndex`, evidence balance and
+research directions, and the dashboard and tracker display models), `packages/obsidian-research`
 (the plugin, plugin id `fan-research`: reading-view renderer, CodeMirror 6 highlighting and lint,
 the FAN panel in Svelte 5, settings, the research index wiring, the New question/claim/source,
-Link evidence and Create Bases files commands) and `test-vault/`.
+Link evidence and Create Bases files commands, the research dashboard and the tracker panel) and
+`test-vault/`.
 
 Keep anything that doesn't need Obsidian out of the plugin, so a second host (for example a
 Logseq plugin) can reuse it: FAN language code in `fan-core`, the research model (types, property
-parsing, finding ids, evidence edits, `ResearchIndex`) in `packages/research-core` (ADR-0005,
+parsing, finding ids, evidence edits, `ResearchIndex`, and the figures, wording and actions the
+views show) in `packages/research-core` (ADR-0005,
 plan §4.5). Neither core imports `obsidian`; hosts supply storage, link resolution and
 change events. Plugin modules that don't import `obsidian` (`src/fan/fences.ts`,
 `noteDiagnostics.ts`, `editorExtension.ts`, `src/model/folders.ts`, `templates.ts`, `text.ts`,
