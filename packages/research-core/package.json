@@ -1,0 +1,16 @@
+{
+  "name": "research-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Host-neutral research model: note types, finding ids, evidence edits and the research index.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
