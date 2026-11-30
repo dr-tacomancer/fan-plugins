@@ -1,0 +1,62 @@
+# On every pull request push: runs the coverage report script, uploads coverage-report.txt as an
+# artifact and keeps one PR comment with the report up to date. Kept apart from ci.yml so only
+# this workflow can write PR comments. Fork PRs get the artifact but no comment: their token
+# is read-only.
+name: Coverage
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - id: install
+        run: npm ci
+      - name: Test the coverage report script
+        run: python3 -m unittest discover -s scripts
+      # Runs even if the script's own tests failed; exits 1 if the Vitest tests fail, but
+      # still writes the report first.
+      - name: Write coverage report
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python3 scripts/coverage_report.py
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage-report.txt
+          if-no-files-found: warn
+      - name: Post or update PR comment
+        if: >-
+          ${{ !cancelled()
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && hashFiles('coverage-report.txt') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          .github/scripts/coverage-comment-body.sh coverage-report.txt "$SHA" "$RUN_URL" > body.md
+          # Edit this workflow's earlier comment (found by its marker) rather than adding another.
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq \
+            '.[] | select(.user.login == "github-actions[bot]"
+                          and (.body | startswith("<!-- coverage-report -->"))) | .id' | head -n1)
+          payload=$(jq -n --rawfile body body.md '{body: $body}')
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" --input - <<<"$payload" >/dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR/comments" --input - <<<"$payload" >/dev/null
+          fi

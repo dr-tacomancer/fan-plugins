@@ -5,9 +5,10 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: scaffold (milestone M0) done.** An npm-workspaces monorepo
+**Current state: milestone M1 (`fan-core` parser + validator) done.** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
-Obsidian deps, still empty), `packages/obsidian-research` (the plugin, plugin id `fan-research`;
+Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
+`test/fixtures/`), `packages/obsidian-research` (the plugin, plugin id `fan-research`;
 it only loads so far) and `test-vault/`. Svelte 5 is planned for views but not installed until the
 first view needs it.
 
@@ -21,6 +22,11 @@ first view needs it.
   reload on rebuild.
 - `npm test` runs Vitest across all packages (root `vitest.config.mts`, one project per package);
   `npx vitest run <path>` runs one file.
+- `npm run coverage:report` runs Vitest with istanbul coverage and writes `coverage-report.txt`
+  (statements, lines, functions, branches, operands of `&&`/`||`/`??` reached, diagnostic codes
+  the tests expect, untested files). Report only: it never fails on low coverage. The script is
+  `scripts/coverage_report.py` (Python 3.9+, stdlib); its tests run with
+  `python3 -m unittest discover -s scripts`.
 - `npm run typecheck` runs `tsc` in every package. Shared compiler options are in
   `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
 - Releasing: `npm version <x.y.z> --workspace obsidian-research` updates the package version,

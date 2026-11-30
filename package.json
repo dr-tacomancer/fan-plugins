@@ -9,6 +9,7 @@
     "build": "npm run build --workspace obsidian-research",
     "dev": "npm run dev --workspace obsidian-research",
     "test": "vitest run",
+    "coverage:report": "python3 scripts/coverage_report.py",
     "typecheck": "npm run typecheck --workspaces",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -17,6 +18,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.10.0",
+    "@vitest/coverage-istanbul": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-jsdoc": "^65.6.1",
     "eslint-plugin-obsidianmd": "^0.6.0",

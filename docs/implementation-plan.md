@@ -82,9 +82,10 @@ fan-core/src/
 - **`end`**: a convenience keyphrase that closes the current block (decided). Any following text on
   the chunk is ignored, as for every keyphrase. The formatter never adds it, but it keeps it where the
   author wrote it.
-- **Comments**: `%` to end of line, anywhere in a chunk (decided). The TM uses this in its examples
-  (31 and 37) but no numbered rule defines it. The AST records comments, because the plugin's
-  `% addresses {D2}` convention depends on them.
+- **Comments**: `%` to end of line, anywhere in a chunk (decided), as long as the `%` starts the
+  line or follows whitespace. That keeps percentages such as `>40%` in the chunk text. The TM uses
+  comments in its examples (31 and 37) but no numbered rule defines them. The AST records comments,
+  because the plugin's `% addresses {D2}` convention depends on them.
 - **Bound terms**: `<term>` or `/term/` spans inside a chunk (Rule 5), case-folded for matching.
 
 ### 3.2 AST
@@ -129,6 +130,11 @@ interface FanDocument {
 
 Spans let the editor map diagnostics and builder inserts back to exact text positions.
 
+The implementation (`packages/fan-core/src/ast.ts`) extends this sketch so that invalid text
+parses without loss. `FanDocument` also keeps every block and comment in source order; each
+`Argument` keeps its own `blocks`; `Chunk.source` holds the chunk as written; and `conclusion`,
+`reasoning` and the explicit reasoning `text` are optional because invalid text can lack them.
+
 ### 3.3 Validator
 
 Each rule gets a stable diagnostic code so editor and sidebar messages stay consistent:
@@ -140,7 +146,7 @@ Each rule gets a stable diagnostic code so editor and sidebar messages stay cons
 | `FAN-4c`     | Premise block    | non-empty                                                                                                                                                                                                                                                        |
 | `FAN-4d`     | Binding block    | each chunk has `text : text`                                                                                                                                                                                                                                     |
 | `FAN-4e`     | Defeater block   | non-empty                                                                                                                                                                                                                                                        |
-| `FAN-5`      | Rule 5           | a bound term appears unmarked elsewhere (warning)                                                                                                                                                                                                                |
+| `FAN-5`      | Rule 5           | a bound term appears unmarked elsewhere, or a marked term is never bound (warnings)                                                                                                                                                                              |
 | `FAN-6`      | Rule 6           | block order: conclusion, reasoning, then bindings and defeaters in either order                                                                                                                                                                                  |
 | `FAN-7`      | Rule 7           | label on a keyphrase chunk, or an empty `{}`                                                                                                                                                                                                                     |
 | `FAN-E`      | Rule E           | the same term bound to different values in one document; the plugin also checks it live across the whole compound argument                                                                                                                                       |
@@ -176,7 +182,7 @@ supplies a resolver. It produces a tree per top-level conclusion:
 ### 3.5 Tests
 
 Encode every example and exercise in the TM as fixtures (`valid/*.fan`, `invalid/*.fan` with
-expected diagnostic codes), plus round-trip tests: `format(parse(x))` keeps every chunk, label and
+expected diagnostic codes, and `semantic/*.fan` for text the TM rejects only under Rules A–D), plus round-trip tests: `format(parse(x))` keeps every chunk, label and
 comment. These fixtures are the spec. Where the TM is ambiguous (for example what `end` means), the
 fixture records the interpretation chosen.
 
