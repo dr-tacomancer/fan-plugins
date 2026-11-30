@@ -22,6 +22,11 @@ first view needs it.
   reload on rebuild.
 - `npm test` runs Vitest across all packages (root `vitest.config.mts`, one project per package);
   `npx vitest run <path>` runs one file.
+- `npm run coverage:report` runs Vitest with istanbul coverage and writes `coverage-report.txt`
+  (statements, lines, functions, branches, operands of `&&`/`||`/`??` reached, diagnostic codes
+  the tests expect, untested files). Report only: it never fails on low coverage. The script is
+  `scripts/coverage_report.py` (Python 3.9+, stdlib); its tests run with
+  `python3 -m unittest discover -s scripts`.
 - `npm run typecheck` runs `tsc` in every package. Shared compiler options are in
   `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
 - Releasing: `npm version <x.y.z> --workspace obsidian-research` updates the package version,
