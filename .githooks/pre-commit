@@ -1,14 +1,23 @@
 #!/bin/sh
-# Block the commit if any repository file is not formatted with Prettier.
-# Fix with: npm run format
+# Block the commit if any repository file is not formatted with Prettier, or if
+# TypeScript docstrings break the TSDoc conventions (see eslint.config.mjs).
+# Fix with: npm run format, then npm run lint
 
-if [ ! -x node_modules/.bin/prettier ]; then
-  echo "pre-commit: Prettier is not installed. Run 'npm install' first." >&2
-  exit 1
-fi
+for bin in prettier eslint; do
+  if [ ! -x "node_modules/.bin/$bin" ]; then
+    echo "pre-commit: $bin is not installed. Run 'npm install' first." >&2
+    exit 1
+  fi
+done
 
 if ! node_modules/.bin/prettier --check . ; then
   echo "" >&2
   echo "pre-commit: formatting check failed. Run 'npm run format', stage the changes, and commit again." >&2
+  exit 1
+fi
+
+if ! node_modules/.bin/eslint . ; then
+  echo "" >&2
+  echo "pre-commit: docstring check failed. Fix the reported comments (some fix with 'npm run lint -- --fix'), stage the changes, and commit again." >&2
   exit 1
 fi

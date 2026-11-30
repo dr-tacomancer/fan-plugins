@@ -1,41 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Workflow for new coding work
-
-Always offer the next step and wait for my answer; don't move to it on your own.
-
-1. **Plan.** When I start describing new work we haven't planned, suggest
-   `/mattpocock-skills:wayfinder` (multi-session work) or
-   `/mattpocock-skills:grill-with-docs` (a single feature).
-2. **Spec.** Planning is done when the open questions are answered and I've
-   agreed on the approach (or I say something like "that's it" / "sounds right"). Then suggest `/mattpocock-skills:to-spec`.
-3. **Tickets.** Once the spec is published, if the work splits into
-   independent pieces, suggest `/mattpocock-skills:to-tickets`.
-4. **Build.** Suggest `/mattpocock-skills:implement` (from tickets) or
-   `/mattpocock-skills:implement-spec` (straight from the spec).
-
-If I skip a stage, don't push it twice.
-
-### Keeping context small
-
-- **Break at stage boundaries.** After `to-spec` or `to-tickets` publishes,
-  tell me the work is saved and suggest I `/clear` and start the next stage
-  in a fresh session. The spec or ticket is the source of truth; don't rely
-  on the planning conversation.
-- **Start each stage from the artifact.** In a fresh session, read the spec
-  or ticket first and only the files it names. Don't re-derive decisions
-  that are already recorded in the spec, ADRs, or CONTEXT.md.
-- **Hand off mid-stage.** If a stage runs long and isn't finished, suggest
-  `/mattpocock-skills:handoff` so I can continue in a clean session instead
-  of compacting.
-- **Delegate exploration.** For broad searches ("where is X used", "how does
-  Y work"), use a subagent and bring back only the conclusion and file paths.
-- **Read narrowly.** Grep before reading; read the relevant range of large
-  files, not the whole thing. Don't re-read a file you just edited.
-- **One ticket per session** during implementation.
-
 ## What this repo is
 
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
@@ -48,11 +12,17 @@ monorepo with `packages/fan-core` (pure TypeScript FAN language package, no Obsi
 esbuild, Vitest, ESLint with Obsidian plugin rules, Svelte 5 for views. Update this file with real
 commands once they exist.
 
-### Formatting
+### Formatting and docstrings
 
-- `npm install` installs Prettier and points git at `.githooks/` (via the `prepare` script).
+- `npm install` installs Prettier and ESLint and points git at `.githooks/` (via the `prepare`
+  script).
 - `npm run format` formats every file; `npm run format:check` checks without writing.
-- The pre-commit hook runs `prettier --check .` on the whole repo and blocks the commit on failure.
+- `npm run lint` checks TSDoc docstrings in `packages/**/*.ts` (`eslint.config.mjs`: module and
+  declaration docstrings required, `@param`/`@returns`/`@throws` on the public API, no `{type}`
+  syntax, `@param name - text`, tag order, TODOs must link an issue). Rules no published plugin
+  covers live in `eslint/house-rules.mjs`. M0 adds the Obsidian rules.
+- The pre-commit hook runs `prettier --check .` and then `eslint .`, and blocks the commit if
+  either fails.
 - `design/mockups/*.dc.html` and `canvas.json` are excluded (`.prettierignore`): the design canvas
   runtime owns them.
 
