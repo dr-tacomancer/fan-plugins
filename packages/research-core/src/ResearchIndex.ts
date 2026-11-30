@@ -11,6 +11,14 @@
  * the parsed notes, because a new or renamed note can make other notes' links resolve
  * differently. Deriving reads no files and is cheap next to parsing.
  */
+import {
+  balanceOf,
+  directionsFor,
+  type Balance,
+  type Direction,
+  type DirectionOptions,
+} from "./analysis";
+import { compare } from "./compare";
 import { parseNote } from "./parseNote";
 import type {
   ArgumentNote,
@@ -23,7 +31,9 @@ import type {
   Question,
   ResearchNote,
   Source,
+  Stance,
 } from "./types";
+import { DEFAULT_WEIGHTS } from "./types";
 
 /** One note as the host hands it over: id, name and properties, never the body. */
 export interface NoteInput {
@@ -33,6 +43,8 @@ export interface NoteInput {
   basename: string;
   /** The note's properties as the host parsed them (any shape); undefined when it has none. */
   properties: unknown;
+  /** When the note last changed, in ms since the epoch; used to order recently linked findings. */
+  modified?: number;
 }
 
 /** A host-supplied timer, so the index runs on any host's scheduler. */
@@ -47,7 +59,10 @@ export interface Timer {
 export interface ResearchIndexOptions {
   /** Which note a link value points to, as seen from a note; null when it resolves nowhere. */
   resolve(link: string, from: NoteId): NoteId | null;
-  /** The weight scale, weakest first; defaults to `DEFAULT_WEIGHTS`. */
+  /**
+   * The weight scale, weakest first; defaults to `DEFAULT_WEIGHTS`. Read at each `load`, so a
+   * changed scale takes effect when the host reloads the index.
+   */
   weights?: readonly string[];
   /** Quiet period before queued changes apply, in milliseconds; defaults to 300. */
   debounceMs?: number;
@@ -73,8 +88,44 @@ export interface FindingEntry {
   source: Source;
 }
 
+/** Counts that summarise a question, for a dashboard header. */
+export interface QuestionSummary {
+  /** Claims serving the question. */
+  claims: number;
+  /** Distinct sources with an evidence link to one of those claims. */
+  sources: number;
+  /** Distinct findings linked to those claims. */
+  findings: number;
+  /** How many of those sources are evaluations. */
+  evaluations: number;
+  /** Distinct findings with a `supports` link to one of the claims. */
+  supportingFindings: number;
+  /** Distinct findings with a `contradicts` link to one of the claims. */
+  contradictingFindings: number;
+  /** Root arguments of those claims. */
+  arguments: number;
+}
+
+/** An evidence link with the claim it resolved to, for a "recently linked" list. */
+export interface RecentLink {
+  /** The link, its finding and its source. */
+  entry: EvidenceEntry;
+  /** The claim the link points to. */
+  claim: NoteId;
+}
+
 /** Events the index emits: `index-updated`, or `question-updated:<question id>`. */
 export type ResearchIndexEvent = "index-updated" | `question-updated:${string}`;
+
+/** A recent link with the keys it is sorted by. */
+interface Ranked {
+  /** The link. */
+  link: RecentLink;
+  /** Its source's modification time; -Infinity when unknown. */
+  modified: number;
+  /** Its position in the source's evidence list. */
+  position: number;
+}
 
 /** A parsed note with the problems found while parsing it. */
 interface Entry {
@@ -82,6 +133,10 @@ interface Entry {
   note: ResearchNote;
   /** Its parse problems. */
   problems: Problem[];
+  /** The note's name, shown as its title. */
+  basename: string;
+  /** When it last changed, in ms since the epoch, if the host said. */
+  modified?: number;
 }
 
 /** Everything derived from the parsed notes. */
@@ -139,13 +194,19 @@ export class ResearchIndex {
   private scheduled = false;
   /** The derived lookups. */
   private derived: Derived = emptyDerived();
+  /** The weight scale the held notes were parsed with; balances use the same one. */
+  private scale: readonly string[];
+  /** Whether `load` has run. */
+  private loaded = false;
 
   /**
    * Create an empty index.
    *
    * @param options - Link resolution, weight scale, debounce delay and timer.
    */
-  constructor(private readonly options: ResearchIndexOptions) {}
+  constructor(private readonly options: ResearchIndexOptions) {
+    this.scale = options.weights ?? DEFAULT_WEIGHTS;
+  }
 
   /**
    * Replace the whole index with these notes, at once (no debounce), and emit `index-updated`.
@@ -156,8 +217,10 @@ export class ResearchIndex {
     this.cancel();
     this.pending.clear();
     this.notes.clear();
+    this.scale = this.options.weights ?? DEFAULT_WEIGHTS;
     for (const input of notes) this.parseInto(input);
     this.derived = this.derive();
+    this.loaded = true;
     this.emit("index-updated");
   }
 
@@ -334,6 +397,118 @@ export class ResearchIndex {
   }
 
   /**
+   * Whether the host has loaded the vault yet; until then every lookup is empty.
+   *
+   * @returns True after the first `load`.
+   */
+  isLoaded(): boolean {
+    return this.loaded;
+  }
+
+  /**
+   * A note's title: its basename.
+   *
+   * @param id - The note's id.
+   * @returns The title, or undefined for a note the index doesn't hold.
+   */
+  title(id: NoteId): string | undefined {
+    return this.notes.get(id)?.basename;
+  }
+
+  /**
+   * The evidence balance of a claim (§5.2).
+   *
+   * @param claimId - The claim's id.
+   * @returns Supporting and contradicting weight and the link count per stance; all zero for an
+   *   unknown claim.
+   */
+  balance(claimId: NoteId): Balance {
+    return balanceOf(this.evidenceFor(claimId), this.scale);
+  }
+
+  /**
+   * The research directions of a question: thin and stale evidence, evaluation disagreements
+   * and assessment mismatches (§5.2).
+   *
+   * @param questionId - The question's id.
+   * @param options - Thresholds and the current year.
+   * @returns The directions, ordered by kind, then claim.
+   */
+  directions(questionId: NoteId, options: DirectionOptions): Direction[] {
+    return directionsFor(
+      this.claimsOf(questionId),
+      (id) => this.evidenceFor(id),
+      this.scale,
+      options,
+    );
+  }
+
+  /**
+   * Counts that summarise a question: its claims and the evidence and arguments behind them.
+   *
+   * @param questionId - The question's id.
+   * @returns The counts; all zero for an unknown question.
+   */
+  questionSummary(questionId: NoteId): QuestionSummary {
+    const claims = this.claimsOf(questionId);
+    const entries = claims.flatMap((c) => this.evidenceFor(c.id));
+    const sources = new Map(entries.map((e) => [e.source.id, e.source]));
+    const findingsWith = (stance: Stance): number =>
+      new Set(entries.filter((e) => e.link.stance === stance).map((e) => e.finding.id)).size;
+    return {
+      claims: claims.length,
+      sources: sources.size,
+      findings: new Set(entries.map((e) => e.finding.id)).size,
+      evaluations: [...sources.values()].filter((s) => s.sourceType === "evaluation").length,
+      supportingFindings: findingsWith("supports"),
+      contradictingFindings: findingsWith("contradicts"),
+      arguments: claims.reduce((sum, c) => sum + this.rootArgumentsOf(c.id).length, 0),
+    };
+  }
+
+  /**
+   * The most recently linked findings across the vault.
+   *
+   * @remarks
+   * Evidence links carry no timestamp, so recency is the source note's modification time
+   * (newest first; a source without one counts as oldest), and within one source a link lower in
+   * the list counts as newer. Links whose claim doesn't resolve are left out.
+   *
+   * @param limit - The most links to return; must be ≥ 0.
+   * @returns The links, newest first.
+   */
+  recentLinks(limit: number): RecentLink[] {
+    const ranked: Ranked[] = [];
+    for (const [claim, entries] of this.derived.evidenceByClaim) {
+      for (const entry of entries) {
+        ranked.push({
+          link: { entry, claim },
+          modified: this.notes.get(entry.source.id)?.modified ?? -Infinity,
+          position: entry.source.evidence.indexOf(entry.link),
+        });
+      }
+    }
+    return ranked
+      .sort(
+        (a, b) =>
+          b.modified - a.modified ||
+          compare(a.link.entry.source.id, b.link.entry.source.id) ||
+          b.position - a.position,
+      )
+      .slice(0, limit)
+      .map((r) => r.link);
+  }
+
+  /**
+   * Arguments with neither `claim` nor `parent`, so no tree reaches them (§4.1).
+   *
+   * @returns The arguments, ordered by id.
+   */
+  unattachedArguments(): ArgumentNote[] {
+    return this.arguments().filter((a) => a.claim === undefined && a.parent === undefined);
+  }
+
+  /**
    * Every problem found while parsing notes and resolving their links.
    *
    * @returns The problems, ordered by note id.
@@ -351,9 +526,16 @@ export class ResearchIndex {
   private parseInto(input: NoteInput): void {
     const parsed = parseNote(input.id, input.properties, {
       basename: input.basename,
-      ...(this.options.weights ? { weights: this.options.weights } : {}),
+      weights: this.scale,
     });
-    if (parsed.note) this.notes.set(input.id, { note: parsed.note, problems: parsed.problems });
+    if (parsed.note) {
+      this.notes.set(input.id, {
+        note: parsed.note,
+        problems: parsed.problems,
+        basename: input.basename,
+        ...(input.modified === undefined ? {} : { modified: input.modified }),
+      });
+    }
   }
 
   /**
@@ -516,17 +698,6 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   const list = map.get(key);
   if (list) list.push(value);
   else map.set(key, [value]);
-}
-
-/**
- * Compare two ids by code unit, for a stable order independent of locale.
- *
- * @param a - First id.
- * @param b - Second id.
- * @returns Negative, zero or positive.
- */
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**

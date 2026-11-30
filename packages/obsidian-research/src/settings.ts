@@ -3,7 +3,12 @@
  * files go (`docs/implementation-plan.md` §4.1, §5).
  */
 import { PluginSettingTab, Setting, type App, type Plugin } from "obsidian";
-import { DEFAULT_WEIGHTS, type NoteKind } from "research-core";
+import {
+  DEFAULT_RECENCY_YEARS,
+  DEFAULT_THIN_BELOW,
+  DEFAULT_WEIGHTS,
+  type NoteKind,
+} from "research-core";
 
 /** Note types the plugin creates with its "New …" commands. */
 export type CreatableKind = Exclude<NoteKind, "argument">;
@@ -18,6 +23,12 @@ export interface ResearchSettings {
   weights: string[];
   /** Folder the "Create Bases files" command writes into; empty is the vault root. */
   basesFolder: string;
+  /** A claim with fewer distinct sources than this is thin evidence; a positive integer. */
+  thinBelow: number;
+  /** Evidence older than this many years is stale; a positive integer. */
+  recencyYears: number;
+  /** Whether the tracker panel was placed in the right sidebar once; not shown in the tab. */
+  trackerPlaced: boolean;
 }
 
 /** Settings for a new install. */
@@ -30,6 +41,9 @@ export const DEFAULT_SETTINGS: ResearchSettings = {
   templates: { "research-question": "", claim: "", source: "", argument: "" },
   weights: [...DEFAULT_WEIGHTS],
   basesFolder: "Research",
+  thinBelow: DEFAULT_THIN_BELOW,
+  recencyYears: DEFAULT_RECENCY_YEARS,
+  trackerPlaced: false,
 };
 
 /**
@@ -48,7 +62,21 @@ export function withDefaults(saved: unknown): ResearchSettings {
     templates: { ...DEFAULT_SETTINGS.templates, ...s.templates },
     weights: weights.length > 0 ? weights : [...DEFAULT_SETTINGS.weights],
     basesFolder: typeof s.basesFolder === "string" ? s.basesFolder : DEFAULT_SETTINGS.basesFolder,
+    thinBelow: positiveInteger(s.thinBelow) ?? DEFAULT_SETTINGS.thinBelow,
+    recencyYears: positiveInteger(s.recencyYears) ?? DEFAULT_SETTINGS.recencyYears,
+    trackerPlaced: s.trackerPlaced === true,
   };
+}
+
+/**
+ * A saved or typed value as a positive integer.
+ *
+ * @param value - A number or numeric text.
+ * @returns The integer, or undefined when the value isn't a positive whole number.
+ */
+function positiveInteger(value: unknown): number | undefined {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : undefined;
 }
 
 /** What the settings tab needs from the plugin. */
@@ -143,6 +171,7 @@ export class ResearchSettingTab extends PluginSettingTab {
           save();
         }),
       );
+
     new Setting(containerEl)
       .setName("Bases folder")
       .setDesc('Where "Create Bases files" puts the question, claim and source bases.')
@@ -150,6 +179,40 @@ export class ResearchSettingTab extends PluginSettingTab {
         text.setValue(settings.basesFolder).onChange((value) => {
           settings.basesFolder = value.trim();
           save();
+        }),
+      );
+
+    new Setting(containerEl).setName("Research directions").setHeading();
+    this.integerSetting(
+      "thinBelow",
+      "Thin evidence below",
+      "A claim backed by fewer distinct sources than this is listed as thin evidence.",
+    );
+    this.integerSetting(
+      "recencyYears",
+      "Recency window (years)",
+      "A claim whose newest source is older than this is listed as stale evidence.",
+    );
+  }
+
+  /**
+   * Add a text setting that accepts only positive whole numbers; other input is ignored.
+   *
+   * @param key - The setting it edits.
+   * @param name - The setting's label.
+   * @param desc - Help text under the label.
+   */
+  private integerSetting(key: "thinBelow" | "recencyYears", name: string, desc: string): void {
+    const settings = this.plugin.settings;
+    new Setting(this.containerEl)
+      .setName(name)
+      .setDesc(desc)
+      .addText((text) =>
+        text.setValue(String(settings[key])).onChange((value) => {
+          const n = positiveInteger(value);
+          if (n === undefined) return;
+          settings[key] = n;
+          void this.plugin.saveSettings();
         }),
       );
   }
