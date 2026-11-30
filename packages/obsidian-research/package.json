@@ -5,18 +5,24 @@
   "description": "Obsidian plugin: research questions, evidence links and FAN arguments.",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node esbuild.config.mjs production",
+    "build": "npm run typecheck && node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs dev",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "version": "node scripts/version-bump.ts && git add manifest.json versions.json"
   },
   "dependencies": {
     "fan-core": "*"
   },
   "devDependencies": {
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.13",
     "esbuild": "^0.28.2",
+    "esbuild-svelte": "^0.9.5",
     "obsidian": "^1.14.4",
+    "svelte": "^5.59.2",
+    "svelte-check": "^4.7.8",
     "vitest": "^5.1.2"
   }
 }

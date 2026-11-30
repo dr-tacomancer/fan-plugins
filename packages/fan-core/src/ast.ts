@@ -152,8 +152,9 @@ export interface Argument {
 export type Severity = "error" | "warning" | "hint";
 
 /**
- * Stable diagnostic codes (`docs/implementation-plan.md` §3.3). `fan-core` emits the codes for
- * FAN's syntax rules and `FAN-ref`; the plugin adds the codes that need the vault.
+ * Stable diagnostic codes (`docs/implementation-plan.md` §3.3). `validate` emits the codes for
+ * FAN's syntax rules and `FAN-ref`; `checkAtomic` emits `FAN-atomic` for the host to apply to
+ * argument notes; the plugin adds the codes that need the vault.
  */
 export type DiagnosticCode =
   | "FAN-4a"
@@ -165,7 +166,8 @@ export type DiagnosticCode =
   | "FAN-6"
   | "FAN-7"
   | "FAN-E"
-  | "FAN-ref";
+  | "FAN-ref"
+  | "FAN-atomic";
 
 /** A problem found in FAN text. */
 export interface Diagnostic {

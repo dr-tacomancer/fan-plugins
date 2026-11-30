@@ -1,5 +1,6 @@
 /**
- * Bundles `src/main.ts` into `main.js`, following Obsidian's sample-plugin template.
+ * Bundles `src/main.ts` into `main.js`, following Obsidian's sample-plugin template, and compiles
+ * the Svelte components it imports.
  *
  * Usage: `node esbuild.config.mjs production` for a minified release build, or
  * `node esbuild.config.mjs dev` to watch, rebuild and copy the plugin into `test-vault/`.
@@ -9,6 +10,7 @@ import { builtinModules } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import esbuild from "esbuild";
+import esbuildSvelte from "esbuild-svelte";
 
 const packageDir = dirname(fileURLToPath(import.meta.url));
 const production = process.argv[2] === "production";
@@ -63,7 +65,14 @@ const context = await esbuild.context({
   treeShaking: true,
   minify: production,
   outfile: "main.js",
-  plugins: production ? [] : [copyToTestVault],
+  // Svelte resolves its client runtime through the "svelte" and "browser" export conditions.
+  conditions: ["svelte", "browser"],
+  // Components carry no <style> blocks: their classes are styled in styles.css with Obsidian's
+  // variables, so the plugin ships one stylesheet.
+  plugins: [
+    esbuildSvelte({ compilerOptions: { css: "external" } }),
+    ...(production ? [] : [copyToTestVault]),
+  ],
 });
 
 if (production) {

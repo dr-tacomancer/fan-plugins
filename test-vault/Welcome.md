@@ -1,7 +1,11 @@
 # Test vault
 
 Sample vault for manual QA of the FAN Research plugin. The sparse-attention sample data shown in
-`design/mockups/` arrives with the milestones that use it (M3 onwards).
+`design/mockups/` arrives with the milestones that use it.
+
+`Sparse attention/` holds FAN samples for M2: an argument note with one Rule 5 warning (and its
+"Wrap in < >" fix), an argument note holding two arguments (`FAN-atomic`), and a note whose FAN
+breaks several syntax rules. Open the FAN panel with the command "FAN Research: Open FAN panel".
 
 ## Running the plugin here
 

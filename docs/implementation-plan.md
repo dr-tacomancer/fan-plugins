@@ -66,6 +66,11 @@ fan-core/src/
 ├── validate.ts     # syntax rules → Diagnostic[]
 ├── graph.ts        # labels → compound-argument graph + node status
 ├── format.ts       # AST → canonical FAN text
+├── tokens.ts       # styled ranges (keyphrases, labels, terms, comments) for any editor host
+├── render.ts       # tokens → lines of segments for a reading view
+├── summary.ts      # one-line validation summary
+├── fixes.ts        # quick fixes as text edits ("wrap in < >")
+├── atomic.ts       # FAN-atomic counting; the host decides which text it applies to
 └── index.ts
 ```
 
@@ -152,14 +157,24 @@ Each rule gets a stable diagnostic code so editor and sidebar messages stay cons
 | `FAN-E`      | Rule E           | the same term bound to different values in one document; the plugin also checks it live across the whole compound argument                                                                                                                                       |
 | `FAN-ref`    | (plugin)         | a `{label}` reference to a label that doesn't exist; duplicate labels; a finding label whose finding doesn't exist                                                                                                                                               |
 | `FAN-link`   | (plugin)         | a child's `believing {P1}` disagrees with its `supports`; a root argument's conclusion differs from its claim's title (hint, with a "sync conclusion to claim title" fix); an argument has both `claim` and `parent` (error), or neither (warning: _unattached_) |
-| `FAN-atomic` | (plugin)         | an argument note holds more than one argument (warning, with a "split into child note" fix)                                                                                                                                                                      |
+| `FAN-atomic` | (fan-core)       | an argument note holds more than one argument (warning, with a "split into child note" fix)                                                                                                                                                                      |
 
 A finding label (prefix `f-`) used more than once is not a duplicate: it cites the same finding each
 time ([ADR-0002](adr/0002-findings-separate-from-evidence-links.md)). `fan-core` treats a label as a
 finding label through a predicate the caller supplies, defaulting to the `f-` prefix.
 
 M2 ships the `fan-core` codes and `FAN-atomic`. `FAN-link` and the unknown-finding part of
-`FAN-ref` need the ResearchIndex, so they arrive in M5.
+`FAN-ref` need the ResearchIndex, so they arrive in M5. `fan-core` counts the arguments for
+`FAN-atomic` (`checkAtomic`); the plugin decides it applies to argument notes. Its "split into child
+note" fix arrives with the builder in M5.
+
+Known limits of M2, by design:
+
+- Each `fan` block of a note is parsed on its own, so a `{label}` in one block does not resolve
+  against a label in another block of the same note. Argument notes hold one block, so this only
+  affects other notes.
+- The reading view gets one block at a time from Obsidian, so its footer reports `FAN-atomic` only
+  within that block. The editor and the FAN panel check the whole note.
 
 Rules A–D are not validated. `graph.ts` exposes them as **review items** per argument, which the
 review sidebar turns into a checklist (mockup 3). For a counter-argument, the checklist also asks
@@ -328,6 +343,8 @@ obsidian-research/src/
 │   ├── ResearchIndex.ts        # in-memory graph: questions ↔ claims ↔ evidence ↔ arguments
 │   └── FanIndex.ts             # per-file fan ASTs + diagnostics (via fan-core)
 ├── fan/
+│   ├── fences.ts               # find ```fan blocks in a note (CommonMark fences)
+│   ├── noteDiagnostics.ts      # validate a note's blocks; diagnostics in note offsets
 │   ├── codeBlock.ts            # registerMarkdownCodeBlockProcessor('fan'): reading view
 │   ├── editorExtension.ts      # CodeMirror 6: highlighting + lint for ```fan in the editor
 │   └── builder.ts              # insert premise/defeater/counter-argument at the cursor
@@ -337,7 +354,7 @@ obsidian-research/src/
 │   ├── EvidenceMatrixView.ts   # mockup 4 (ItemView, tab)
 │   └── sidebar/
 │       ├── TrackerPanel.ts     # questions + recently linked (right sidebar)
-│       ├── FanPanel.ts         # validation + builder for the active argument note
+│       ├── FanPanel.ts         # validation + builder for the active argument note (+ .svelte)
 │       └── ReviewPanel.ts      # checklist + verdict for the active argument
 ├── modals/
 │   ├── LinkEvidenceModal.ts    # mockup 5 (Modal + Setting rows)
@@ -356,7 +373,8 @@ obsidian-research/src/
   incrementally on `metadataCache.on('changed')` and on vault `rename` and `delete`, debounced
   roughly 300 ms. It emits typed events (`index-updated`, `question-updated:<path>`) that views
   subscribe to.
-- **FanIndex** reads only argument notes, or notes whose code sections are ` ```fan `, using
+- **FanIndex** (deferred to M5, when cross-note labels first need it; until then the editor and
+  the FAN panel parse the active note's live text) reads only argument notes, or notes whose code sections are ` ```fan `, using
   `vault.cachedRead`. It parses each block with `fan-core` and caches the result by file modification
   time.
 - Cross-note label resolution follows the `parent` chain. A child's `{P1}` resolves against its

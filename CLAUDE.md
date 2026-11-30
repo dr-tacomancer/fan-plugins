@@ -5,12 +5,18 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: milestone M1 (`fan-core` parser + validator) done.** An npm-workspaces monorepo
+**Current state: milestone M2 (FAN in the editor) done.** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
 Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
-`test/fixtures/`), `packages/obsidian-research` (the plugin, plugin id `fan-research`;
-it only loads so far) and `test-vault/`. Svelte 5 is planned for views but not installed until the
-first view needs it.
+`test/fixtures/`, plus host-neutral presentation helpers: tokens, render model, summary, quick
+fixes, `FAN-atomic` counting), `packages/obsidian-research` (the plugin, plugin id `fan-research`:
+reading-view renderer, CodeMirror 6 highlighting and lint, and the FAN panel in Svelte 5) and
+`test-vault/`.
+
+Keep anything that doesn't need Obsidian in `fan-core`, so a second host (for example a Logseq
+plugin) can reuse it. Plugin modules that don't import `obsidian` (`src/fan/fences.ts`,
+`noteDiagnostics.ts`, `editorExtension.ts`) are unit-tested in `packages/obsidian-research/test/`;
+the `obsidian` glue (`codeBlock.ts`, `views/`, `main.ts`) is checked by hand in `test-vault/`.
 
 ### Commands
 
@@ -27,7 +33,7 @@ first view needs it.
   the tests expect, untested files). Report only: it never fails on low coverage. The script is
   `scripts/coverage_report.py` (Python 3.9+, stdlib); its tests run with
   `python3 -m unittest discover -s scripts`.
-- `npm run typecheck` runs `tsc` in every package. Shared compiler options are in
+- `npm run typecheck` runs `tsc` in every package, and `svelte-check` for the plugin's components. Shared compiler options are in
   `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
 - Releasing: `npm version <x.y.z> --workspace obsidian-research` updates the package version,
   `manifest.json` and `versions.json` (`scripts/version-bump.ts`). npm does not commit or tag
