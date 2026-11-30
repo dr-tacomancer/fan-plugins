@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
-import { ResearchIndex, type NoteInput } from "research-core";
+import { dashboardModel, ResearchIndex, trackerModel, type NoteInput } from "research-core";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { wikilinkTarget } from "../src/model/text";
@@ -67,5 +67,28 @@ describe("test-vault sample data", () => {
     expect(index.finding("f-lee2025-k3x9")?.source.citekey).toBe("lee2025");
     const claim = byName.get("Sparse attention is unsuitable beyond 32k tokens")!;
     expect(index.rootArgumentsOf(claim).map((a) => a.id)).toHaveLength(1);
+  });
+
+  it("gives the question a dashboard with balances and thin-evidence directions", () => {
+    const model = dashboardModel(index, index.questions()[0]!.id, { currentYear: 2026 })!;
+    expect(model.stats).toBe("3 sources · 4 findings · 1 evaluation");
+    expect(model.claims.map((c) => [c.title, c.supporting, c.contradicting, c.assessment])).toEqual(
+      [
+        ["Sparse attention halves compute at 64k tokens", 3, 0, "accepted"],
+        ["Sparse attention is unsuitable beyond 32k tokens", 2, 0, "doubted"],
+        ["Sparse attention preserves long-range recall", 0, 5, "unassessed"],
+      ],
+    );
+    expect(model.directions.map((d) => d.text)).toEqual([
+      "“Sparse attention halves compute at 64k tokens” rests on 1 source",
+      "“Sparse attention is unsuitable beyond 32k tokens” rests on 1 source",
+    ]);
+  });
+
+  it("lists the question and the unattached argument in the tracker", () => {
+    const model = trackerModel(index);
+    expect(model.questions.map((q) => q.detail)).toEqual(["open · 3 claims · 1 argument"]);
+    expect(model.recent).toHaveLength(5);
+    expect(model.unattached.map((a) => a.title)).toEqual(["Two arguments in one note"]);
   });
 });

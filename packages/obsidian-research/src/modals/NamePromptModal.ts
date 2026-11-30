@@ -11,6 +11,8 @@ export interface PromptField {
   name: string;
   /** Help text under the label; undefined for none. */
   desc?: string;
+  /** The field's starting text; undefined for empty. */
+  value?: string;
 }
 
 /** Options for {@link NamePromptModal}. */
@@ -49,11 +51,11 @@ export class NamePromptModal extends Modal {
     this.setTitle(this.options.title);
     let first: HTMLInputElement | null = null;
     for (const field of this.options.fields) {
-      this.values[field.key] = "";
+      this.values[field.key] = field.value ?? "";
       const setting = new Setting(this.contentEl).setName(field.name);
       if (field.desc) setting.setDesc(field.desc);
       setting.addText((text) => {
-        text.onChange((v) => (this.values[field.key] = v));
+        text.setValue(field.value ?? "").onChange((v) => (this.values[field.key] = v));
         text.inputEl.addEventListener("keydown", (e) => {
           if (e.key === "Enter" && !e.isComposing) {
             e.preventDefault();

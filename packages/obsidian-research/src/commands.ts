@@ -3,7 +3,7 @@
  * source notes, Link evidence, and Create Bases files.
  */
 import { normalizePath, Notice, type App, type Plugin } from "obsidian";
-import { citekeyProblem, type ResearchIndex } from "research-core";
+import { citekeyProblem, type NoteId, type ResearchIndex } from "research-core";
 import { BASE_FILES } from "./bases";
 import { resolveFolder, topicFromPath, vaultPath } from "./model/folders";
 import { wikilinkTo } from "./model/metadataSource";
@@ -65,20 +65,46 @@ export function registerResearchCommands(plugin: Plugin, ctx: ResearchContext): 
   });
 }
 
+/** Starting text for the "New research question" prompt. */
+interface QuestionDraft {
+  /** The question's name; undefined for an empty field. */
+  name?: string;
+  /** Its topic; undefined for an empty field. */
+  topic?: string;
+}
+
+/**
+ * Ask for a research question's name and topic, starting from a claim's title and topic, then
+ * create it (the "Promote to question" research direction).
+ *
+ * @remarks
+ * The claim itself is left unchanged; the user decides whether it serves the new question.
+ *
+ * @param ctx - App, settings and index.
+ * @param claimId - The claim's vault path.
+ */
+export function promoteToQuestion(ctx: ResearchContext, claimId: NoteId): void {
+  const topic = topicFromPath(ctx.settings.folders.claim, claimId);
+  const name = ctx.index.title(claimId);
+  newQuestion(ctx, { ...(name ? { name } : {}), ...(topic ? { topic } : {}) });
+}
+
 /**
  * Ask for a question's name and topic, then create it.
  *
  * @param ctx - App, settings and index.
+ * @param initial - Starting text for the name and topic fields.
  */
-function newQuestion(ctx: ResearchContext): void {
+function newQuestion(ctx: ResearchContext, initial: QuestionDraft = {}): void {
   new NamePromptModal(ctx.app, {
     title: "New research question",
     fields: [
-      { key: "name", name: "Question" },
+      { key: "name", name: "Question", ...(initial.name ? { value: initial.name } : {}) },
       {
         key: "topic",
         name: "Topic",
         desc: "The research topic it belongs to, used as its folder name. Optional.",
+        ...(initial.topic ? { value: initial.topic } : {}),
       },
     ],
     onSubmit: async ({ name = "", topic }) => {

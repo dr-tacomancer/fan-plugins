@@ -14,13 +14,15 @@ import { wikilinkTarget } from "./text";
  *
  * @param app - The Obsidian app.
  * @param file - A Markdown file.
- * @returns Its path as id, its basename, and its cached frontmatter (undefined if none).
+ * @returns Its path as id, its basename, its cached frontmatter (undefined if none) and its
+ *   modification time.
  */
 export function noteInput(app: App, file: TFile): NoteInput {
   return {
     id: file.path,
     basename: file.basename,
     properties: app.metadataCache.getFileCache(file)?.frontmatter,
+    modified: file.stat.mtime,
   };
 }
 

@@ -222,3 +222,227 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   color: var(--text-muted);
   font-size: var(--font-smaller);
 }
+
+/* Research dashboard (mockup 1) and tracker panel. */
+.fan-dash {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--size-4-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-6);
+}
+
+.fan-dash-title {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  margin: 0;
+}
+
+.fan-dash-stats,
+.fan-dash-detail,
+.fan-dash-legend {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.fan-dash-cap {
+  margin: 0 0 var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fan-dash-empty {
+  color: var(--text-faint);
+}
+
+/* Links styled as text; buttons keep them keyboard-reachable. */
+.fan-dash-link,
+.fan-tracker-row {
+  all: unset;
+  cursor: pointer;
+}
+
+.fan-dash-link {
+  color: var(--text-normal);
+  font-weight: var(--font-medium);
+}
+
+.fan-dash-link:hover,
+.fan-dash-link:focus-visible {
+  color: var(--text-accent);
+  text-decoration: underline;
+}
+
+.fan-chip {
+  display: inline-block;
+  padding: 1px var(--size-2-3);
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+}
+
+.fan-assessment-accepted {
+  color: var(--fan-supports);
+}
+
+.fan-assessment-rejected {
+  color: var(--fan-contradicts);
+}
+
+.fan-assessment-doubted {
+  color: var(--color-yellow);
+}
+
+.fan-dash-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--size-4-3);
+}
+
+.fan-dash-card {
+  padding: var(--size-4-3);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background-color: var(--background-secondary);
+}
+
+.fan-dash-value {
+  font-size: var(--font-ui-larger);
+  font-weight: var(--font-semibold);
+}
+
+.fan-dash-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.fan-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 var(--size-2-2) 0 var(--size-4-2);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.fan-swatch-supports,
+.fan-bar-supports,
+.fan-stance-supports {
+  background-color: var(--fan-supports);
+}
+
+.fan-swatch-contradicts,
+.fan-bar-contradicts,
+.fan-stance-contradicts {
+  background-color: var(--fan-contradicts);
+}
+
+.fan-stance-qualifies,
+.fan-stance-related {
+  background-color: var(--text-faint);
+}
+
+.fan-dash-claims {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fan-dash-claims th {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
+  text-align: start;
+}
+
+.fan-dash-claims th,
+.fan-dash-claims td {
+  padding: var(--size-4-2);
+  border-bottom: var(--border-width) solid var(--background-modifier-border);
+  vertical-align: top;
+}
+
+/* Supporting weight grows left from the centre line, contradicting weight grows right. */
+.fan-balance {
+  display: flex;
+  width: 160px;
+  height: 10px;
+}
+
+.fan-balance-side {
+  flex: 1;
+  display: flex;
+}
+
+.fan-balance-left {
+  justify-content: flex-end;
+  border-inline-end: 1px solid var(--text-faint);
+}
+
+.fan-bar {
+  height: 100%;
+}
+
+.fan-dash-directions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fan-dash-directions li {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-2) 0;
+  border-bottom: var(--border-width) solid var(--background-modifier-border);
+}
+
+.fan-dash-direction-text {
+  flex: 1;
+}
+
+.fan-dash-actions {
+  display: flex;
+  gap: var(--size-2-3);
+}
+
+.fan-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2);
+}
+
+.fan-tracker .fan-dash-cap {
+  margin-top: var(--size-4-3);
+}
+
+.fan-tracker-row {
+  display: block;
+  padding: var(--size-2-3) var(--size-4-2);
+  border-radius: var(--radius-s);
+}
+
+.fan-tracker-row:hover,
+.fan-tracker-row:focus-visible {
+  background-color: var(--background-modifier-hover);
+}
+
+.fan-tracker-title {
+  color: var(--text-normal);
+}
+
+.fan-stance-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--size-2-3);
+  border-radius: 50%;
+}
