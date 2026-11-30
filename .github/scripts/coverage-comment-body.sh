@@ -22,6 +22,10 @@ echo "### Test coverage"
 echo
 echo "For commit ${sha}. Full report: \`coverage-report\` artifact on [this run](${run_url})."
 echo
+# Collapsed so the report doesn't fill the conversation. GitHub needs the blank line after
+# </summary> to render the code block inside.
+echo "<details><summary>Coverage report</summary>"
+echo
 echo '```text'
 if [ "$(wc -c <"$report")" -gt "$max_report_chars" ]; then
   head -c "$max_report_chars" "$report"
@@ -33,3 +37,5 @@ else
   cat "$report"
   echo '```'
 fi
+echo
+echo "</details>"
