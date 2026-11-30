@@ -1,0 +1,22 @@
+{
+  "name": "obsidian-research",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Obsidian plugin: research questions, evidence links and FAN arguments.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs dev",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "version": "node scripts/version-bump.ts && git add manifest.json versions.json"
+  },
+  "dependencies": {
+    "fan-core": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.14.4",
+    "vitest": "^5.1.2"
+  }
+}

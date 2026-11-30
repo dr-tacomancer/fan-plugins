@@ -1,9 +1,12 @@
 /**
  * ESLint flat config for the monorepo.
  *
- * Today it only enforces the TSDoc docstring conventions from CLAUDE.md on
- * `packages/**\/*.ts`; milestone M0 adds the Obsidian plugin rules on top.
+ * Two layers: the Obsidian plugin rules (`eslint-plugin-obsidianmd`, recommended set, scoped
+ * to `packages/obsidian-research`) and the TSDoc docstring conventions from CLAUDE.md on
+ * `packages/**\/*.ts`.
  */
+import { defineConfig } from "eslint/config";
+import obsidianmd from "eslint-plugin-obsidianmd";
 import jsdoc from "eslint-plugin-jsdoc";
 import tsdoc from "eslint-plugin-tsdoc";
 import tseslint from "typescript-eslint";
@@ -24,8 +27,20 @@ const publicApi = [
   `ExportDefaultDeclaration > ClassDeclaration PropertyDefinition${publicMember} > ArrowFunctionExpression`,
 ];
 
-export default tseslint.config(
-  { ignores: ["node_modules/", "design/", "**/dist/", "**/main.js"] },
+export default defineConfig(
+  { ignores: ["node_modules/", "design/", "test-vault/", "**/dist/", "**/main.js"] },
+  {
+    // The recommended set matches files like `manifest.json` and `package.json` by name from
+    // the config's base path, so scope it to the plugin package rather than the repo root.
+    basePath: "packages/obsidian-research",
+    extends: [obsidianmd.configs.recommended],
+    languageOptions: {
+      parserOptions: {
+        projectService: { allowDefaultProject: ["*.mjs"] },
+        tsconfigRootDir: import.meta.dirname + "/packages/obsidian-research",
+      },
+    },
+  },
   {
     files: ["packages/**/*.ts"],
     languageOptions: { parser: tseslint.parser },
