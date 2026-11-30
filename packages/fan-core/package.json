@@ -1,0 +1,16 @@
+{
+  "name": "fan-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Holloway's Friendly Argument Notation (FAN 2023): lexer, parser, validator and formatter.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

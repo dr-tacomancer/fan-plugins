@@ -5,12 +5,31 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: design only, no code yet.** The root `package.json` only sets up formatting so
-far; there is no build, lint or test setup. When scaffolding (milestone M0), follow `docs/implementation-plan.md` §2: an npm-workspaces
-monorepo with `packages/fan-core` (pure TypeScript FAN language package, no Obsidian deps),
-`packages/obsidian-research` (the plugin), and `test-vault/`. Planned tooling: TypeScript strict,
-esbuild, Vitest, ESLint with Obsidian plugin rules, Svelte 5 for views. Update this file with real
-commands once they exist.
+**Current state: scaffold (milestone M0) done.** An npm-workspaces monorepo
+(`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
+Obsidian deps, still empty), `packages/obsidian-research` (the plugin, plugin id `fan-research`;
+it only loads so far) and `test-vault/`. Svelte 5 is planned for views but not installed until the
+first view needs it.
+
+### Commands
+
+- `npm run build` type-checks the plugin and bundles `packages/obsidian-research/main.js` with
+  esbuild (`esbuild.config.mjs`).
+- `npm run dev` watches and rebuilds, copying `main.js`, `manifest.json` and `styles.css` into
+  `test-vault/.obsidian/plugins/fan-research/` (copies, not symlinks: file events don't fire
+  through symlinks on macOS). Install the community "Hot Reload" plugin in the test vault to
+  reload on rebuild.
+- `npm test` runs Vitest across all packages (root `vitest.config.mts`, one project per package);
+  `npx vitest run <path>` runs one file.
+- `npm run typecheck` runs `tsc` in every package. Shared compiler options are in
+  `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+- Releasing: `npm version <x.y.z> --workspace obsidian-research` updates the package version,
+  `manifest.json` and `versions.json` (`scripts/version-bump.ts`). npm does not commit or tag
+  for a workspace, so commit those files and create the tag yourself: a plain `x.y.z` tag (no
+  "v"). Pushing the tag runs `.github/workflows/release.yml`, which checks the tag against the
+  manifest and creates a draft release with the three plugin files for you to publish.
+  `.github/workflows/ci.yml` runs format, lint, typecheck,
+  test and build on every push to `main` and every pull request.
 
 ### Formatting and docstrings
 
@@ -20,7 +39,8 @@ commands once they exist.
 - `npm run lint` checks TSDoc docstrings in `packages/**/*.ts` (`eslint.config.mjs`: module and
   declaration docstrings required, `@param`/`@returns`/`@throws` on the public API, no `{type}`
   syntax, `@param name - text`, tag order, TODOs must link an issue). Rules no published plugin
-  covers live in `eslint/house-rules.mjs`. M0 adds the Obsidian rules.
+  covers live in `eslint/house-rules.mjs`. The same command runs the `eslint-plugin-obsidianmd`
+  recommended rules (type-checked) on `packages/obsidian-research` only.
 - The pre-commit hook runs `prettier --check .` and then `eslint .`, and blocks the commit if
   either fails.
 - `design/mockups/*.dc.html` and `canvas.json` are excluded (`.prettierignore`): the design canvas

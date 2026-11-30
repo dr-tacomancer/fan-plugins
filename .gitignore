@@ -1,3 +1,10 @@
 node_modules/
 .claude/worktrees/
 .claude/settings.local.json
+
+# Build output
+packages/obsidian-research/main.js
+
+# Test vault: keep the notes and the enabled-plugins list, not Obsidian's local state or installed plugins
+test-vault/.obsidian/*
+!test-vault/.obsidian/community-plugins.json

@@ -50,7 +50,9 @@ fan-plugins/
 
 Tooling: TypeScript (strict), esbuild (as in the official sample-plugin template), Vitest, ESLint
 with the Obsidian plugin lint rules, and a GitHub Actions workflow that builds and attaches
-`main.js`, `manifest.json` and `styles.css` to tagged releases.
+`main.js`, `manifest.json` and `styles.css` to a draft release for each version tag. The release
+job first checks the tag against `manifest.json` and `versions.json`; `npm version` keeps those
+two files in step.
 
 ## 3. `fan-core`: the language package
 
@@ -448,8 +450,10 @@ matrix ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
 - **fan-core**: Vitest unit tests driven by the TM fixtures; property-style round-trip tests.
 - **Plugin logic**: `ResearchIndex` and the directions logic run against an in-memory fake of the
   metadata they read. Keep Obsidian-specific glue thin so most logic is testable this way.
-- **Manual QA**: `test-vault/` holds the sample data shown in the mockups. A `dev` script symlinks
-  the build output into `test-vault/.obsidian/plugins/` with hot reload.
+- **Manual QA**: `test-vault/` holds the sample data shown in the mockups. A `dev` script copies
+  the build output into `test-vault/.obsidian/plugins/` after each rebuild, and the Hot Reload
+  community plugin reloads it. It copies rather than symlinks because on macOS file events fire on
+  a symlink's target, so Hot Reload would not see the rebuild.
 
 ## 8. Decisions and open questions
 

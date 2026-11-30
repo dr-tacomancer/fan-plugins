@@ -1,0 +1,11 @@
+/*
+ * FAN Research plugin styles. Use Obsidian's CSS variables only, so the plugin follows the
+ * vault's theme (docs/implementation-plan.md §5.4).
+ */
+
+body {
+  /* Stance colours: blue and orange stay distinguishable for colour-blind readers. Override in a
+     CSS snippet to change them. */
+  --fan-supports: var(--color-blue);
+  --fan-contradicts: var(--color-orange);
+}
