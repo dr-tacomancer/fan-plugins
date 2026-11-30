@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Argument tree in Obsidian</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5aa9ff}a:hover{color:#8cc4ff}
+.btn{font:500 12px Inter,sans-serif;border-radius:6px;padding:0 10px;min-height:28px;border:0;background:#2a2a30;color:#dadadf;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.cap{font:600 11px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#9b9ba4}
+.ico{color:#8a8a93;display:flex}
+.lbl{font:500 11px 'JetBrains Mono',monospace;color:#c6b8ff;background:#2b2540;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.node{background:#1f1f23;border:1px solid #2b2b30;border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:5px}
+.kids{margin-left:20px;padding-left:18px;border-left:1px solid #34343a;display:flex;flex-direction:column;gap:8px}
+.meta{font-size:12px;color:#9b9ba4}
+.wl{color:#5aa9ff;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1000px; overflow: hidden; display: flex; font-family: Inter, sans-serif; color: #dadadf; background: #19191c">
+  <dc-import name="LeftPane" active="c1" hint-size="358px,1000px"></dc-import>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 44px; flex: none; display: flex; background: #1d1d21">
+      <div style="flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 10px; gap: 2px">
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #9b9ba4; white-space: nowrap">Q-03 · Research dashboard</div>
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #9b9ba4; white-space: nowrap">C1 – sparse attention unsuitable</div>
+        <div style="height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #dadadf; background: #19191c; border-radius: 8px 8px 0 0; white-space: nowrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#5aa9ff" stroke-width="1.4" aria-hidden="true"><path d="M8 2v4M8 6H3v4M8 6h5v4M3 10v3M13 10v3"></path></svg>
+          C1 · Argument tree
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9b9ba4" stroke-width="1.4" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9"></path></svg>
+        </div>
+        <div style="height: 36px; padding: 0 10px; display: flex; align-items: center; color: #9b9ba4"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 2v10M2 7h10"></path></svg></div>
+      </div>
+      <div style="width: 320px; flex: none; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; border-left: 1px solid #2b2b30">
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 10l4-4M5 7L3.5 8.5a2.5 2.5 0 003.5 3.5L8.5 11M11 9l1.5-1.5A2.5 2.5 0 009 4L7.5 5.5"></path></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 8.5l5.5-6H13v5.5L7.5 13.5z"></path><circle cx="10.5" cy="5.5" r="1"></circle></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 4h9M5 8h9M5 12h9M2 4h.5M2 8h.5M2 12h.5"></path></svg></span>
+        <span style="width: 30px; height: 28px; border-radius: 6px; background: #22324a; color: #5aa9ff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 2v12M3 14h10M8 4L3 5.5M8 4l5 1.5"></path><path d="M3 5.5L1.5 9.5h3zM13 5.5l-1.5 4h3z"></path></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="3"></rect><path d="M3 6v7h10V6M6.5 9h3"></path></svg></span>
+        <span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3" width="13" height="12" rx="2"></rect><path d="M11 3v12"></path></svg></span>
+      </div>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+      <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #19191c">
+        <div style="height: 44px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 18px; font-size: 14px">
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"></path></svg></span>
+          <span class="ico" style="color: #55555c"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></span>
+          <span style="color: #9b9ba4">Argument tree</span><span style="color: #55555c">/</span><span>C1 – sparse attention unsuitable</span>
+          <span style="flex: 1"></span>
+          <span style="font-size: 12px; color: #9b9ba4; display: flex; gap: 12px"><span><span style="color: #7ee2a8">✓</span> developed</span><span><span style="color: #e3b341">⚠</span> needs work</span><span><span style="color: #9cc4ff">◆</span> finding</span></span>
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.2"></circle><circle cx="8" cy="8" r="1.2"></circle><circle cx="13" cy="8" r="1.2"></circle></svg></span>
+        </div>
+
+        <div style="flex: 1; min-height: 0; overflow: hidden; padding: 16px 36px 24px; display: flex; flex-direction: column; gap: 8px; max-width: 860px">
+          <div class="node" style="border-color: #4a3f73">
+            <div style="display: flex; gap: 8px; align-items: center"><span class="lbl">C1</span><span class="cap" style="color: #c6b8ff">conclusion</span><span class="meta">· justified by these premises (non-deductive)</span></div>
+            <div style="font-size: 16px; font-weight: 600; line-height: 1.4">Sparse attention is unsuitable for long-context retrieval tasks</div>
+          </div>
+          <div class="kids">
+            <div class="node">
+              <div style="display: flex; gap: 8px; align-items: center"><span style="color: #7ee2a8">✓</span><span class="lbl">P1</span><span class="cap">premise · developed</span></div>
+              <div style="font-size: 14px">Recall degrades with sparse attention beyond 32k tokens</div>
+            </div>
+            <div class="kids">
+              <div style="display: flex; gap: 8px; font-size: 13px; line-height: 1.4"><span style="color: #9cc4ff">◆</span><span>Lee &amp; Park (2025) observe a &gt;40% recall drop beyond 32k tokens · <a href="#" class="wl">lee2025SparseAttention</a></span></div>
+              <div style="display: flex; gap: 8px; font-size: 13px; line-height: 1.4"><span style="color: #9cc4ff">◆</span><span>My evaluation E-02 reproduced the drop on a 64k benchmark · <a href="#" class="wl">E-02</a></span></div>
+            </div>
+            <div class="node" style="border-color: #5a4a1f">
+              <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between">
+                <div style="display: flex; gap: 8px; align-items: center"><span style="color: #e3b341">⚠</span><span class="lbl">P2</span><span class="cap">premise · bare</span></div>
+                <button class="btn" type="button">Find findings</button>
+              </div>
+              <div style="font-size: 14px">Compute savings do not offset the accuracy loss for retrieval</div>
+            </div>
+            <div class="node" style="border-color: #5a3a22">
+              <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between">
+                <div style="display: flex; gap: 8px; align-items: center"><span style="color: #e3b341">⚠</span><span class="lbl">D1</span><span class="cap" style="color: #f6b37a">defeater · open</span></div>
+                <div style="display: flex; gap: 6px"><button class="btn" type="button">Write counter-argument</button><button class="btn" type="button">Narrow C1</button></div>
+              </div>
+              <div style="font-size: 14px">Retrofitted sparse attention with retraining preserves recall</div>
+              <div class="meta">Backed by 2 contradicting findings: <a href="#" class="wl">nair2026Retrofit</a>, <a href="#" class="wl">okafor2025Window</a></div>
+            </div>
+            <div class="node" style="border-color: #2d4a3a">
+              <div style="display: flex; gap: 8px; align-items: center"><span style="color: #7ee2a8">✓</span><span class="lbl">D2</span><span class="cap" style="color: #f6b37a">defeater · addressed</span></div>
+              <div style="font-size: 14px">The recall drop appears only on synthetic benchmarks</div>
+            </div>
+            <div class="kids">
+              <div class="node">
+                <div style="display: flex; gap: 8px; align-items: center"><span class="lbl">not-D2</span><span class="meta" style="font-family: 'JetBrains Mono', monospace">% addresses {D2}</span></div>
+                <div style="font-size: 13px">The recall drop also appears on real retrieval workloads</div>
+                <div style="display: flex; gap: 8px; font-size: 13px"><span style="color: #9cc4ff">◆</span><span>Ortiz et al. (2026) report the drop on three production RAG logs · <a href="#" class="wl">ortiz2026RAGLogs</a></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside aria-label="Argument review sidebar" style="width: 320px; flex: none; background: #1d1d21; border-left: 1px solid #2b2b30; display: flex; flex-direction: column">
+        <div style="flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+          <span style="font-size: 13px; font-weight: 600">Review · C1</span>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span class="cap">Semantic checklist</span>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4"><input type="checkbox" checked="checked" style="margin-top: 1px; accent-color: #5aa9ff"><span><b style="font-weight: 600">Rule A</b> · conclusion is a proposition</span></label>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4"><input type="checkbox" checked="checked" style="margin-top: 1px; accent-color: #5aa9ff"><span><b style="font-weight: 600">Rule B</b> · premises and defeaters are propositions (5/5)</span></label>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4"><input type="checkbox" style="margin-top: 1px; accent-color: #5aa9ff"><span><b style="font-weight: 600">Rule C.b</b> · “justified” (not “required”) is the right strength</span></label>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.4"><input type="checkbox" checked="checked" style="margin-top: 1px; accent-color: #5aa9ff"><span><b style="font-weight: 600">Rule D</b> · each binding defines, names or references</span></label>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="cap">Verdict</span>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9b9ba4">Cogent to the standard you need?
+              <select style="font: 13px Inter, sans-serif; background: #2a2a30; color: #dadadf; border: 0; border-radius: 6px; min-height: 30px; padding: 0 8px; box-shadow: 0 1px 2px rgba(0,0,0,.4)"><option>Not yet</option><option>Cogent</option><option>Not cogent</option></select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9b9ba4">Assessor note
+              <textarea rows="3" style="font: 12px/1.4 Inter, sans-serif; background: #19191c; color: #dadadf; border: 1px solid #2b2b30; border-radius: 6px; padding: 7px 8px; resize: vertical">D1 may force C1 to narrow to “without retraining”.</textarea>
+            </label>
+            <span style="font-size: 11px; color: #9b9ba4">Saved to the note's <span style="font-family: 'JetBrains Mono', monospace">fan-verdict</span> property</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.4">
+            <span class="cap">Sent to research directions</span>
+            <span><span style="color: #e3b341">⚠</span> D1: test retrofit + retraining on your 64k benchmark</span>
+            <span><span style="color: #e3b341">⚠</span> P2: measure cost vs. accuracy directly</span>
+          </div>
+        </div>
+        <div style="height: 30px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 14px; font-size: 12px; color: #9b9ba4; border-top: 1px solid #26262b">
+          <span>⚖ 14 findings</span><span style="color: #e3b341">1 open defeater</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

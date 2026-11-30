@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question dashboard in Obsidian</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5aa9ff}a:hover{color:#8cc4ff}
+.btn{font:500 13px Inter,sans-serif;border-radius:6px;padding:0 12px;min-height:30px;border:0;background:#2a2a30;color:#dadadf;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.cta{background:#5aa9ff;color:#0d1622}
+.card{background:#1f1f23;border:1px solid #2b2b30;border-radius:8px}
+.cap{font:600 11px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#9b9ba4}
+.chip{font:500 11px Inter,sans-serif;border-radius:4px;padding:2px 7px;white-space:nowrap;display:inline-block}
+.mono{font-family:'JetBrains Mono',monospace}
+.ico{color:#8a8a93;display:flex}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1000px; overflow: hidden; display: flex; font-family: Inter, sans-serif; color: #dadadf; background: #19191c">
+  <dc-import name="LeftPane" active="q03" hint-size="358px,1000px"></dc-import>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 44px; flex: none; display: flex; background: #1d1d21">
+      <div style="flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 10px; gap: 2px">
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9b9ba4; max-width: 200px; white-space: nowrap; overflow: hidden">Safety Assurance in the …</div>
+        <div style="height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #dadadf; background: #19191c; border-radius: 8px 8px 0 0; white-space: nowrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#5aa9ff" stroke-width="1.4" aria-hidden="true"><path d="M8 2v12M3 14h10M8 4L3 5.5M8 4l5 1.5"></path><path d="M3 5.5L1.5 9.5h3zM13 5.5l-1.5 4h3z"></path></svg>
+          Q-03 · Research dashboard
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9b9ba4" stroke-width="1.4" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9"></path></svg>
+        </div>
+        <div style="height: 36px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #9b9ba4; white-space: nowrap; border-left: 1px solid #2b2b30; margin: 0 0 8px; height: 20px">lee2025SparseAttention</div>
+        <div style="height: 36px; padding: 0 10px; display: flex; align-items: center; color: #9b9ba4"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 2v10M2 7h10"></path></svg></div>
+      </div>
+      <div style="width: 320px; flex: none; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; border-left: 1px solid #2b2b30">
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 10l4-4M5 7L3.5 8.5a2.5 2.5 0 003.5 3.5L8.5 11M11 9l1.5-1.5A2.5 2.5 0 009 4L7.5 5.5"></path></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 8.5l5.5-6H13v5.5L7.5 13.5z"></path><circle cx="10.5" cy="5.5" r="1"></circle></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 4h9M5 8h9M5 12h9M2 4h.5M2 8h.5M2 12h.5"></path></svg></span>
+        <span style="width: 30px; height: 28px; border-radius: 6px; background: #22324a; color: #5aa9ff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 2v12M3 14h10M8 4L3 5.5M8 4l5 1.5"></path><path d="M3 5.5L1.5 9.5h3zM13 5.5l-1.5 4h3z"></path></svg></span>
+        <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="3"></rect><path d="M3 6v7h10V6M6.5 9h3"></path></svg></span>
+        <span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3" width="13" height="12" rx="2"></rect><path d="M11 3v12"></path></svg></span>
+      </div>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+      <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #19191c">
+        <div style="height: 44px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 18px; font-size: 14px">
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"></path></svg></span>
+          <span class="ico" style="color: #55555c"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></span>
+          <span style="color: #9b9ba4">Research dashboard</span><span style="color: #55555c">/</span><span>Q-03 Sparse attention at long context</span>
+          <span style="flex: 1"></span>
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 8a6 6 0 0110.5-4M14 8a6 6 0 01-10.5 4M12.5 1.5V4H10M3.5 14.5V12H6"></path></svg></span>
+          <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.2"></circle><circle cx="8" cy="8" r="1.2"></circle><circle cx="13" cy="8" r="1.2"></circle></svg></span>
+        </div>
+
+        <div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 36px 24px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; gap: 16px; align-items: flex-end; justify-content: space-between">
+            <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+              <h1 style="margin: 0; font-size: 26px; font-weight: 700; line-height: 1.25">Does sparse attention scale to long-context retrieval?</h1>
+              <div style="display: flex; gap: 10px; align-items: center; font-size: 13px; color: #9b9ba4">
+                <span class="chip" style="background: #1d3428; color: #7ee2a8">active</span>
+                <span>23 sources · 14 findings · 2 evaluations · updated 28 Nov 2026</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex: none">
+              <button class="btn" type="button">Link evidence…</button>
+              <button class="btn cta" type="button">New argument</button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+            <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="cap">Claims</span><span style="font-size: 24px; font-weight: 700">4</span><span style="font-size: 12px; color: #9b9ba4">1 contested · 1 thin</span></div>
+            <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="cap">Findings</span><span style="font-size: 24px; font-weight: 700">14</span><span style="font-size: 12px; color: #9b9ba4">9 support · 5 contradict</span></div>
+            <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="cap">Arguments</span><span style="font-size: 24px; font-weight: 700">2</span><span style="font-size: 12px; color: #e3b341">1 open defeater · 1 bare premise</span></div>
+            <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="cap">Directions</span><span style="font-size: 24px; font-weight: 700">5</span><span style="font-size: 12px; color: #9b9ba4">2 from arguments</span></div>
+          </div>
+
+          <section aria-labelledby="claims-h" style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <h2 id="claims-h" style="margin: 0; font-size: 17px; font-weight: 600">Claims</h2>
+              <div style="display: flex; gap: 14px; font-size: 12px; color: #9b9ba4; align-items: center">
+                <span style="display: flex; gap: 6px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 2px; background: #5aa9ff"></span>supports</span>
+                <span style="display: flex; gap: 6px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 2px; background: #f0883e"></span>contradicts</span>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 50px 120px; gap: 14px; padding: 6px 0; border-bottom: 1px solid #2b2b30" class="cap">
+              <span>Claim</span><span>Balance</span><span>Net</span><span>Status</span>
+            </div>
+            <sc-for list="{{claims}}" as="c" hint-placeholder-count="4">
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 50px 120px; gap: 14px; padding: 7px 0; border-bottom: 1px solid #232328; align-items: center">
+                <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <a href="#" style="font-size: 14px; text-decoration: none">{{c.text}}</a>
+                  <span style="font-size: 12px; color: #9b9ba4">{{c.sub}}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 3px">
+                  <span style="display: inline-block; height: 12px; border-radius: 2px; background: #5aa9ff; width: {{c.sw}}"></span><span style="display: inline-block; height: 12px; border-radius: 2px; background: #f0883e; width: {{c.cw}}"></span>
+                  <span class="mono" style="font-size: 12px; color: #9b9ba4; margin-left: 6px">{{c.counts}}</span>
+                </div>
+                <span class="mono" style="font-size: 13px; font-weight: 500">{{c.net}}</span>
+                <span><span class="chip" style="background: {{c.bg}}; color: {{c.fg}}">{{c.status}}</span></span>
+              </div>
+            </sc-for>
+          </section>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+            <section aria-labelledby="args-h" style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+              <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="args-h" style="margin: 0; font-size: 17px; font-weight: 600">Arguments</h2><a href="ArgumentTree.dc.html" style="font-size: 13px">Open tree</a></div>
+              <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+                <div style="display: flex; gap: 8px; align-items: center"><span class="mono chip" style="background: #2b2540; color: #c6b8ff">C1</span><span style="font-size: 12px; color: #9b9ba4">justified · non-deductive</span></div>
+                <div style="font-size: 14px; line-height: 1.4">Sparse attention is unsuitable for long-context retrieval tasks</div>
+                <div style="display: grid; grid-template-columns: 44px minmax(0, 1fr); row-gap: 4px; font-size: 13px">
+                  <span style="color: #7ee2a8">✓ P1</span><span style="color: #9b9ba4">developed · 2 findings</span>
+                  <span style="color: #e3b341">⚠ P2</span><span style="color: #9b9ba4">bare premise</span>
+                  <span style="color: #e3b341">⚠ D1</span><span style="color: #9b9ba4">open defeater · 2 sources back it</span>
+                  <span style="color: #7ee2a8">✓ D2</span><span style="color: #9b9ba4">addressed by {not-D2}</span>
+                </div>
+              </div>
+              <div class="card" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; gap: 8px; align-items: center"><span class="mono chip" style="background: #2b2540; color: #c6b8ff">C2</span><span style="font-size: 12px; color: #9b9ba4">required · deductive</span></div>
+                <div style="font-size: 14px">Sparse attention halves inference cost at 64k tokens</div>
+                <div style="font-size: 13px; color: #7ee2a8">✓ All premises developed</div>
+              </div>
+            </section>
+            <section aria-labelledby="gaps-h" style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <h2 id="gaps-h" style="margin: 0 0 4px; font-size: 17px; font-weight: 600">Research directions</h2>
+              <sc-for list="{{gaps}}" as="g" hint-placeholder-count="4">
+                <div style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #232328">
+                  <span class="chip" style="background: {{g.bg}}; color: {{g.fg}}; margin-top: 2px">{{g.tag}}</span>
+                  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                    <span style="font-size: 13px; line-height: 1.4">{{g.text}}</span>
+                    <a href="#" style="font-size: 12px">{{g.action}}</a>
+                  </div>
+                </div>
+              </sc-for>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <aside aria-label="Research tracker sidebar" style="width: 320px; flex: none; background: #1d1d21; border-left: 1px solid #2b2b30; display: flex; flex-direction: column">
+        <div style="flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; font-weight: 600">Research tracker</span><span class="ico"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 2v10M2 7h10"></path></svg></span></div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="cap">Questions</span>
+            <div style="background: #1c2a3c; box-shadow: inset 0 0 0 1px #3b6ea8; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 13px; color: #5aa9ff">Q-03 Sparse attention at long context</span>
+              <div style="display: flex; height: 6px; border-radius: 3px; overflow: hidden"><span style="width: 64%; background: #5aa9ff"></span><span style="width: 36%; background: #f0883e"></span></div>
+              <span style="font-size: 11px; color: #9b9ba4">active · 4 claims · 2 arguments</span>
+            </div>
+            <div style="border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 13px">Q-02 Retrieval vs. fine-tuning</span>
+              <div style="display: flex; height: 6px; border-radius: 3px; overflow: hidden"><span style="width: 80%; background: #5aa9ff"></span><span style="width: 20%; background: #f0883e"></span></div>
+              <span style="font-size: 11px; color: #9b9ba4">parked · 3 claims · 1 argument</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="cap">Recently linked</span>
+            <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
+              <div style="display: flex; gap: 8px; font-size: 12px; line-height: 1.4">
+                <span style="width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; background: {{r.c}}"></span>
+                <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span>{{r.text}}</span><span style="color: #9b9ba4">{{r.src}}</span></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="height: 30px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 14px; font-size: 12px; color: #9b9ba4; border-top: 1px solid #26262b">
+          <span>⚖ 14 findings</span><span style="color: #e3b341">1 open defeater</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const chip = { contested: ['#3b2a17', '#f6b37a'], well: ['#16304d', '#9cc4ff'], thin: ['#36301a', '#e3c56a'], emerging: ['#2b2540', '#c6b8ff'] };
+    const claims = [
+      { text: 'Sparse attention preserves long-range recall', sub: '8 findings · E-02 contradicts', s: 3, c: 5, status: 'contested', k: 'contested' },
+      { text: 'Sparse attention halves inference cost at 64k tokens', sub: '7 findings · premise of C2', s: 6, c: 1, status: 'well supported', k: 'well' },
+      { text: 'Sparse attention works without retraining', sub: '1 finding · single source', s: 1, c: 0, status: 'thin evidence', k: 'thin' },
+      { text: 'Retrofitting with retraining preserves recall', sub: '3 findings · all 2025–26', s: 2, c: 1, status: 'emerging', k: 'emerging' }
+    ].map((c) => ({ ...c, sw: (c.s * 18) + 'px', cw: (c.c * 18) + 'px', counts: c.s + '·' + c.c, net: (c.s - c.c > 0 ? '+' : '') + (c.s - c.c), bg: chip[c.k][0], fg: chip[c.k][1] }));
+    const arg = { bg: '#2b2540', fg: '#c6b8ff' };
+    const ev = { bg: '#2a2a30', fg: '#b5b5bd' };
+    const gaps = [
+      { tag: 'defeater', ...arg, text: 'D1 is open in C1: retrofitting with retraining may preserve recall', action: 'Write counter-argument' },
+      { tag: 'premise', ...arg, text: 'P2 is bare: compute savings vs. accuracy loss has no findings', action: 'Find evidence' },
+      { tag: 'own eval', ...ev, text: 'E-02 disagrees with 3 published findings', action: 'Open E-02' },
+      { tag: 'thin', ...ev, text: '“Works without retraining” rests on one source', action: 'Promote to question' }
+    ];
+    const recent = [
+      { c: '#f0883e', text: '>40% recall drop beyond 32k tokens', src: 'lee2025SparseAttention · p. 7' },
+      { c: '#f0883e', text: 'Drop also seen on production RAG logs', src: 'ortiz2026RAGLogs' },
+      { c: '#b9a6ff', text: 'Recall recovered after continued training', src: 'nair2026Retrofit' },
+      { c: '#f0883e', text: 'Recall below 60% beyond 48k tokens', src: 'E-02 · evaluation' }
+    ];
+    return { claims, gaps, recent };
+  }
+}
+</script>
+</body>
+</html>

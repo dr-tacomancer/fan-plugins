@@ -1,0 +1,9 @@
+# Design Component mockups are owned by the design canvas runtime; don't reformat them.
+design/mockups/*.dc.html
+design/mockups/canvas.json
+
+# Claude Code local state
+.claude/
+
+node_modules/
+package-lock.json

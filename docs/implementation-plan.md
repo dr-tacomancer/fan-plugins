@@ -1,0 +1,479 @@
+# Implementation plan: research tracker + FAN arguments for Obsidian
+
+Status: draft · 2026-11-29 · design references: [`design/mockups/`](../design/mockups/) ·
+vocabulary: [`CONTEXT.md`](../CONTEXT.md) · decisions: [`docs/adr/`](adr/)
+
+## 1. Goals and guiding principles
+
+The plugin tracks research questions, links sources to claims as typed evidence, and helps build
+arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
+
+Principles that shape every decision below:
+
+1. **Plain text is the source of truth.** Everything is ordinary Markdown and YAML frontmatter.
+   The vault stays readable with the plugin uninstalled, and flat properties stay queryable with
+   Bases or Dataview. Findings and evidence links are nested lists, read and written through the
+   plugin ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
+2. **FAN text stays valid FAN.** Plugin-specific conventions are expressed with FAN's own
+   constructs (labels, `%` comments), never with new syntax. Exported arguments need no cleanup.
+3. **Parse, don't own.** The plugin derives an index from the vault; it never keeps a private
+   database that can drift from the notes.
+4. **Respect the theme.** All UI uses Obsidian's CSS variables, so it follows whatever theme the
+   vault uses. The mockups show the default dark appearance.
+5. **Automate syntax, assist judgment.** FAN's syntax rules (1–7, E) are checked mechanically.
+   Semantic rules (A–D) become review checklist items, matching Holloway's position that they are
+   enforced manually.
+
+## 2. Repository layout
+
+`fan-plugins` becomes a small npm-workspaces monorepo. The FAN language lives in its own package,
+free of Obsidian dependencies, so it can be tested in isolation and reused later (for example a VS
+Code extension or a CLI linter).
+
+```
+fan-plugins/
+├── packages/
+│   ├── fan-core/                 # FAN 2023 language: lexer, parser, AST, validator, formatter
+│   │   ├── src/
+│   │   └── test/fixtures/        # every valid/invalid example from the TM
+│   └── obsidian-research/        # the Obsidian plugin
+│       ├── src/
+│       ├── manifest.json
+│       ├── versions.json
+│       ├── styles.css
+│       └── esbuild.config.mjs
+├── test-vault/                   # sample vault (the sparse-attention example) for manual QA
+├── design/mockups/               # UI mockups (design canvas sources)
+├── docs/
+└── package.json                  # workspaces, shared scripts (build, test, lint)
+```
+
+Tooling: TypeScript (strict), esbuild (as in the official sample-plugin template), Vitest, ESLint
+with the Obsidian plugin lint rules, and a GitHub Actions workflow that builds and attaches
+`main.js`, `manifest.json` and `styles.css` to tagged releases.
+
+## 3. `fan-core`: the language package
+
+Pure TypeScript with no runtime dependencies. Every function takes text in and returns data out.
+
+```
+fan-core/src/
+├── lexer.ts        # text → chunks
+├── parser.ts       # chunks → AST (blocks, arguments)
+├── ast.ts          # types
+├── validate.ts     # syntax rules → Diagnostic[]
+├── graph.ts        # labels → compound-argument graph + node status
+├── format.ts       # AST → canonical FAN text
+└── index.ts
+```
+
+### 3.1 Lexer (Rules 1–3, 7)
+
+- A **chunk** is one line in a code block. A trailing `\` joins the next line into the same chunk
+  (Rule 2). Leading whitespace is insignificant, except to preserve it when formatting.
+- **Keyphrases** are recognised only at the start of a chunk, case-insensitively, by longest match:
+  `believing`, `with`, `unless`, `end`, `is justified by applying`, `is required by applying`,
+  `to these premises`, `is justified by these premises`, `is required by these premises`. Any text
+  after a keyphrase on the same chunk is ignored (Rule 3), which is why `with these bindings` works.
+- **Labels**: a trailing `{…}` on a non-keyphrase chunk (Rule 7). Allow any non-empty content
+  without `}`. The TM's examples include spaces, commas and hyphens.
+- **`end`**: a convenience keyphrase that closes the current block (decided). Any following text on
+  the chunk is ignored, as for every keyphrase. The formatter never adds it, but it keeps it where the
+  author wrote it.
+- **Comments**: `%` to end of line, anywhere in a chunk (decided). The TM uses this in its examples
+  (31 and 37) but no numbered rule defines it. The AST records comments, because the plugin's
+  `% addresses {D2}` convention depends on them.
+- **Bound terms**: `<term>` or `/term/` spans inside a chunk (Rule 5), case-folded for matching.
+
+### 3.2 AST
+
+```ts
+type Strength = "justified" | "required"; // Rule C.b: non-deductive / deductive
+
+interface Chunk {
+  text: string;
+  label?: string;
+  ref?: string;
+  terms: string[];
+  span: Span;
+}
+// ref is set when the whole chunk is just "{label}" (a reference, as in Example 42)
+
+interface Argument {
+  conclusion: Chunk;
+  reasoning:
+    | { kind: "explicit"; strength: Strength; text: Chunk }
+    | { kind: "implicit"; strength: Strength };
+  premises: Chunk[];
+  bindings: Binding[];
+  defeaters: Chunk[];
+  comments: Comment[]; // includes plugin annotations such as "addresses {D2}"
+  span: Span;
+}
+
+interface Binding {
+  term: string;
+  value: string;
+  kind?: "definition" | "name" | "reference";
+  span: Span;
+}
+
+interface FanDocument {
+  leadingBindings: Binding[];
+  arguments: Argument[];
+  diagnostics: Diagnostic[];
+}
+```
+
+Spans let the editor map diagnostics and builder inserts back to exact text positions.
+
+### 3.3 Validator
+
+Each rule gets a stable diagnostic code so editor and sidebar messages stay consistent:
+
+| Code         | Rule             | Check                                                                                                                                                                                                                                                            |
+| ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FAN-4a`     | Conclusion block | `believing` followed by exactly one chunk                                                                                                                                                                                                                        |
+| `FAN-4b`     | Reasoning block  | explicit: one chunk, then a premise block; implicit: one or more chunks                                                                                                                                                                                          |
+| `FAN-4c`     | Premise block    | non-empty                                                                                                                                                                                                                                                        |
+| `FAN-4d`     | Binding block    | each chunk has `text : text`                                                                                                                                                                                                                                     |
+| `FAN-4e`     | Defeater block   | non-empty                                                                                                                                                                                                                                                        |
+| `FAN-5`      | Rule 5           | a bound term appears unmarked elsewhere (warning)                                                                                                                                                                                                                |
+| `FAN-6`      | Rule 6           | block order: conclusion, reasoning, then bindings and defeaters in either order                                                                                                                                                                                  |
+| `FAN-7`      | Rule 7           | label on a keyphrase chunk, or an empty `{}`                                                                                                                                                                                                                     |
+| `FAN-E`      | Rule E           | the same term bound to different values in one document; the plugin also checks it live across the whole compound argument                                                                                                                                       |
+| `FAN-ref`    | (plugin)         | a `{label}` reference to a label that doesn't exist; duplicate labels; a finding label whose finding doesn't exist                                                                                                                                               |
+| `FAN-link`   | (plugin)         | a child's `believing {P1}` disagrees with its `supports`; a root argument's conclusion differs from its claim's title (hint, with a "sync conclusion to claim title" fix); an argument has both `claim` and `parent` (error), or neither (warning: _unattached_) |
+| `FAN-atomic` | (plugin)         | an argument note holds more than one argument (warning, with a "split into child note" fix)                                                                                                                                                                      |
+
+A finding label (prefix `f-`) used more than once is not a duplicate: it cites the same finding each
+time ([ADR-0002](adr/0002-findings-separate-from-evidence-links.md)). `fan-core` treats a label as a
+finding label through a predicate the caller supplies, defaulting to the `f-` prefix.
+
+M2 ships the `fan-core` codes and `FAN-atomic`. `FAN-link` and the unknown-finding part of
+`FAN-ref` need the ResearchIndex, so they arrive in M5.
+
+Rules A–D are not validated. `graph.ts` exposes them as **review items** per argument, which the
+review sidebar turns into a checklist (mockup 3). For a counter-argument, the checklist also asks
+whether the conclusion negates or neutralises the defeater it addresses. Optional heuristics (for example a premise with no
+verb, like "the test results report") can be shown as hints, never as errors.
+
+### 3.4 Graph and status
+
+`graph.ts` resolves labels across all arguments in a document, and across notes when the plugin
+supplies a resolver. It produces a tree per top-level conclusion:
+
+- **Premise status**: `developed` if a sub-argument concludes `{label}` or the premise carries a
+  finding label (§4.4); otherwise `bare`.
+- **Defeater status**: `addressed` if a child argument has `addresses: <label>`, or carries
+  `% addresses {label}`; otherwise `open`.
+- The plugin supplies the child arguments to `graph.ts` from other notes (§4.2). `fan-core` itself
+  only ever sees FAN text.
+- **Argument summary**: counts of bare premises and open defeaters, and the reasoning strength.
+
+### 3.5 Tests
+
+Encode every example and exercise in the TM as fixtures (`valid/*.fan`, `invalid/*.fan` with
+expected diagnostic codes), plus round-trip tests: `format(parse(x))` keeps every chunk, label and
+comment. These fixtures are the spec. Where the TM is ambiguous (for example what `end` means), the
+fixture records the interpretation chosen.
+
+## 4. Data model in the vault
+
+### 4.1 Note types
+
+Notes are identified by a `type` property. Folder locations are configurable defaults, not
+requirements. Every link is stored on one side only, and the other direction is found by reverse
+lookup.
+
+| `type`              | Default location                    | Key properties                                                                                                                                  |
+| ------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `research-question` | `Research Questions/<topic>/`       | `status` (its claims are derived from the claims' `questions`)                                                                                  |
+| `claim`             | `<topic>/Claims/`                   | `questions` (list of links), `assessment`; title written as a proposition                                                                       |
+| `argument`          | `<topic>/Arguments/`                | root: `claim`; child: `parent` plus `supports` or `addresses`; `fan-verdict`; body has exactly one ` ```fan ` block holding one atomic argument |
+| `source`            | `Literature Notes/` (citekey names) | `citekey`, `source-type`, `authors`, `year`, `doi`, `quality`, `findings`, `evidence`; evaluations also have `method`, `result`, `confidence`   |
+
+- **Claims are always separate notes**, so that evidence links and root arguments can link to them,
+  and one claim can serve several questions.
+- **Assessment** (`unassessed | accepted | doubted | rejected`) is the user's own judgement of a claim.
+  It is always set by hand. The dashboard shows it next to the evidence balance.
+- **An evaluation is a source** with `source-type: evaluation`: the user's own experiment,
+  replication or measurement. Its findings work exactly like a published source's.
+- **`fan-verdict`** (`unreviewed | needs-work | sound-form`) records the review against Rules A–D.
+  It judges the argument's form, not whether its conclusion is true.
+- **Root or child**: an argument with `claim` is a root argument, and one with `parent` is a child.
+  Both is a `FAN-link` error. Neither makes it _unattached_: a warning, and the tracker panel lists
+  it so it isn't lost.
+- **`citekey`** defaults to the note's filename when the source is created. Finding ids are built
+  from it (§4.3).
+- **Templates**: each note type has a built-in template (a frontmatter skeleton plus a few headings).
+  A setting can point any type at a template file in the vault instead. Placeholders are plain
+  (`{{title}}`, `{{date}}`, `{{claim}}`), with no Templater dependency.
+
+### 4.2 One argument per note (decided)
+
+Each argument note holds a single **atomic** argument: one conclusion with its reasoning,
+premises, bindings and defeaters ([ADR-0001](adr/0001-one-argument-per-note.md)). A compound
+argument is a tree of notes:
+
+```yaml
+# Arguments/C1 – sparse attention unsuitable.md   (root argument)
+type: argument
+claim: "[[Sparse attention is unsuitable beyond 32k tokens]]"
+fan-verdict: unreviewed
+```
+
+```yaml
+# Arguments/P1 – recall degrades.md   (child argument)
+type: argument
+parent: "[[C1 – sparse attention unsuitable]]" # the argument this one supports
+supports: P1 # the parent's premise label it develops
+# or, for a counter-argument:  addresses: D2
+fan-verdict: unreviewed
+```
+
+- A **root argument** concludes a claim. A claim can have several root arguments, for and against.
+  Its research question comes from the claim, so arguments have no `question` property.
+- The child's FAN block still starts `believing {P1}`, so the text alone stays meaningful. The
+  `parent` and `supports` (or `addresses`) properties are the machine-readable link. The validator
+  flags disagreement between the two (`FAN-link`). It also shows a hint when a root argument's
+  conclusion differs from its claim's title, offering to sync it, but never syncs on its own.
+- **Children are derived, not stored.** The index finds them by reverse lookup on `parent`, so
+  there is a single source of truth and Obsidian's link updating handles renames.
+- **A counter-argument** (`addresses: D2`) concludes, in the author's own words, that the defeater
+  does not hold. The builder never generates a negation.
+- **Builder commands** create the child note ("Develop premise P2", "Counter defeater D1"), fill in
+  its frontmatter and a FAN skeleton, and open it.
+- **A second argument in the same note** gets a `FAN-atomic` warning with a "split into child note" fix.
+- **Export** works on one root argument at a time. It walks the tree depth-first and joins the
+  notes into one FAN document, with the bindings merged at the top. The root keeps its labels. Each
+  child's labels are prefixed with the label of the parent premise or defeater it hangs off, nesting
+  down the tree: P1 in the child that develops P2 becomes `{P2.P1}`. Labels inside
+  `% addresses {…}` comments are rewritten too. Finding labels are left unchanged. If a rewritten
+  label clashes with an existing one, export stops and names both labels
+  ([ADR-0003](adr/0003-export-qualifies-labels.md)).
+- **Rule E** is checked live across the whole tree in the FAN panel, using the same parent-chain
+  resolution as labels. Export warns if a conflict remains.
+- `% addresses {D2}` remains valid inside the FAN text, but with one argument per note the
+  `addresses` property is the primary signal. The comment is written for readers of exported text.
+
+### 4.3 Findings and evidence links
+
+A **finding** is what a source reports. An **evidence link** ties one finding to one claim. They
+are stored separately, so one finding can bear on several claims without its text being copied
+([ADR-0002](adr/0002-findings-separate-from-evidence-links.md)). Both live in the source note's
+frontmatter. The Properties UI can't edit lists of objects, so the Link-evidence modal (mockup 5) is
+the editor. It writes through `app.fileManager.processFrontMatter`.
+
+```yaml
+findings:
+  - id: f-lee2025-k3x9 # generated by the modal; never reused or rewritten
+    text: "Lee & Park (2025) observe a >40% recall drop beyond 32k tokens"
+    locator: "p. 7, Table 3"
+evidence:
+  - finding: f-lee2025-k3x9
+    claim: "[[Sparse attention preserves long-range recall]]"
+    stance: contradicts # supports | contradicts | qualifies | related
+    weight: moderate # weak | moderate | strong (configurable)
+    note: "Steepest for multi-hop questions"
+```
+
+- **Finding ids** have the form `f-<citekey>-<suffix>`, where the suffix is 4 random base-36
+  characters, checked against the index for collisions. A random suffix needs no stored counter, so
+  an id can't come back even if the source note is deleted and recreated. Ids are never rewritten,
+  even when the citekey changes.
+- **Weight** is the evidence link's field. "Strength" is reserved for FAN reasoning
+  (justified or required).
+- Findings are added by typing or pasting them into the modal. The plugin doesn't import PDF or
+  reader annotations (§8).
+
+### 4.4 Linking FAN premises to findings
+
+When the builder inserts a finding into an argument, it adds the finding's id as a FAN label:
+
+```
+is justified by these premises
+   Lee & Park (2025) observe a >40% recall drop beyond 32k tokens {f-lee2025-k3x9}
+```
+
+This stays valid FAN (Rule 7), survives export, and gives the plugin an exact link back to the
+source. The premise cites the finding, not an evidence link, because it states what the source
+reports rather than how that bears on a claim. Finding labels mean the same thing everywhere in the
+vault, so the same label can appear in several arguments.
+
+- If the source's finding text changes, the argument shows a "finding text has changed" hint
+  offering to update it.
+- If the finding or its source note is deleted, the argument shows a `FAN-ref` "unknown finding"
+  diagnostic.
+
+## 5. The Obsidian plugin
+
+````
+obsidian-research/src/
+├── main.ts                     # ResearchPlugin: onload/onunload, registers everything below
+├── settings.ts                 # settings tab + defaults (folders, vocabularies, scales)
+├── model/
+│   ├── types.ts                # Question, Claim, Source, Finding, EvidenceLink, Argument
+│   ├── parseNote.ts            # frontmatter → typed model (tolerant; collects problems)
+│   └── writeNote.ts            # processFrontMatter / vault.process wrappers
+├── index/
+│   ├── ResearchIndex.ts        # in-memory graph: questions ↔ claims ↔ evidence ↔ arguments
+│   └── FanIndex.ts             # per-file fan ASTs + diagnostics (via fan-core)
+├── fan/
+│   ├── codeBlock.ts            # registerMarkdownCodeBlockProcessor('fan'): reading view
+│   ├── editorExtension.ts      # CodeMirror 6: highlighting + lint for ```fan in the editor
+│   └── builder.ts              # insert premise/defeater/counter-argument at the cursor
+├── views/
+│   ├── DashboardView.ts        # mockup 1 (ItemView, tab)
+│   ├── ArgumentTreeView.ts     # mockup 3 (ItemView, tab)
+│   ├── EvidenceMatrixView.ts   # mockup 4 (ItemView, tab)
+│   └── sidebar/
+│       ├── TrackerPanel.ts     # questions + recently linked (right sidebar)
+│       ├── FanPanel.ts         # validation + builder for the active argument note
+│       └── ReviewPanel.ts      # checklist + verdict for the active argument
+├── modals/
+│   ├── LinkEvidenceModal.ts    # mockup 5 (Modal + Setting rows)
+│   └── ClaimSuggest.ts         # FuzzySuggestModal over claims
+├── ui/                         # shared Svelte components (bars, chips, tree nodes)
+├── commands.ts
+└── statusBar.ts
+````
+
+### 5.1 Lifecycle and indexing
+
+- `onload`: load settings; register views, the code-block processor, the editor extension, commands,
+  the ribbon icon and the status-bar item. Defer indexing to `workspace.onLayoutReady` so startup
+  stays fast.
+- **ResearchIndex** builds once from `metadataCache` (frontmatter only, no file reads). It updates
+  incrementally on `metadataCache.on('changed')` and on vault `rename` and `delete`, debounced
+  roughly 300 ms. It emits typed events (`index-updated`, `question-updated:<path>`) that views
+  subscribe to.
+- **FanIndex** reads only argument notes, or notes whose code sections are ` ```fan `, using
+  `vault.cachedRead`. It parses each block with `fan-core` and caches the result by file modification
+  time.
+- Cross-note label resolution follows the `parent` chain. A child's `{P1}` resolves against its
+  parent's labels, so labels only need to be unique within one note. There's no global namespace to
+  collide in, except for finding labels, which resolve against the vault-wide finding ids in
+  `ResearchIndex`.
+
+### 5.2 Views
+
+Each view is an `ItemView` with a registered view type. It renders a Svelte component that
+subscribes to the index, and it stores its target (question path or argument path) in view state,
+so tabs survive a restart.
+
+| View            | Opens from                                | Shows                                                                                  |
+| --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| Dashboard       | command, ribbon, question note header     | claim balance next to each claim's assessment, argument summaries, research directions |
+| Argument tree   | argument note action, dashboard link      | compound tree with premise/defeater status                                             |
+| Evidence matrix | dashboard, command                        | sources × claims, timeline; selecting a cell updates the sidebar                       |
+| Tracker panel   | right sidebar                             | questions list, recently linked findings, unattached arguments                         |
+| FAN panel       | right sidebar, follows the active note    | diagnostics with quick fixes, findings builder                                         |
+| Review panel    | right sidebar, when an argument is active | Rules A–D checklist, form verdict (written to `fan-verdict`)                           |
+
+The **evidence balance** of a claim is two figures, side by side: supporting weight and
+contradicting weight. Each evidence link counts as its weight's position in the configured scale
+(weak = 1, moderate = 2, strong = 3 by default). `qualifies` and `related` links are shown as counts
+but stay out of the balance.
+
+**Research directions** are computed in one place (`ResearchIndex.directions(question)`) from:
+
+- open defeaters and bare premises;
+- **thin evidence**: claims with fewer than N distinct sources (evaluations included) that have a
+  non-`related` evidence link; N defaults to 3;
+- **stale evidence**: claims whose newest linked source is older than the recency window (by the
+  source's `year`; default 3 years);
+- **evaluation disagreements**: an evaluation and at least one published source link to the same
+  claim with opposite stances (`supports` vs `contradicts`; `qualifies` never counts);
+- **unaddressed contradictions**: a finding with a `contradicts` link to a claim whose root
+  arguments never mention its finding label as a defeater, or in a child that addresses one. The
+  action is "add as defeater"; the plugin never edits the argument on its own;
+- **assessment mismatches**: an `accepted` claim whose contradicting weight exceeds its supporting
+  weight, or a `rejected` claim whose supporting weight exceeds its contradicting weight. `doubted`
+  and `unassessed` are never flagged.
+
+Each has a "promote to claim/question" action that creates a note from a template.
+
+### 5.3 FAN in the editor
+
+- **Reading view**: the code-block processor renders the AST (keyphrases styled, bound terms
+  underlined, labels as chips, finding labels linked to their sources) and adds a footer with the
+  validation summary.
+- **Live Preview / source mode**: a CodeMirror 6 extension applies highlighting decorations inside
+  ` ```fan ` fences and feeds diagnostics to `@codemirror/lint`. Quick fixes include
+  "wrap term in `< >`" (Rule 5) and "create sub-argument for {P2}".
+- **Builder**: commands with an `editorCallback` insert premise, defeater or counter-argument
+  (`% addresses {D1}` plus a `believing` skeleton whose conclusion the author writes) at the cursor
+  through the `Editor` API. Undo history stays normal.
+
+### 5.4 UI technology
+
+- **Views and sidebars**: Svelte 5. It's small, compiles away, and is common in Obsidian plugins.
+  Components take index snapshots as props and never touch the vault directly.
+- **Modals and settings**: Obsidian's native `Modal`, `Setting` and `FuzzySuggestModal`, so they look
+  exactly like core dialogs (mockup 5).
+- **Styling**: `styles.css` uses Obsidian variables (`--background-secondary`,
+  `--interactive-accent`, `--text-muted` and so on). Stance colours are plugin variables
+  (`--fan-supports`, `--fan-contradicts`) with blue and orange defaults, chosen to stay
+  distinguishable for colour-blind users, and can be overridden in CSS snippets.
+
+### 5.5 Commands (initial set)
+
+`New research question` · `New claim` · `New argument from claim…` · `Link evidence…` ·
+`Open research dashboard` · `Open argument tree` · `Open evidence matrix` ·
+`FAN: insert premise / defeater / counter-argument` · `FAN: format block` ·
+`FAN: export argument as plain text`
+
+## 6. Milestones
+
+Each milestone is a shippable increment with a clear finish line.
+
+| #   | Milestone                     | Done when                                                                                                                             |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | Scaffold                      | monorepo, esbuild, Vitest, lint, CI; empty plugin loads in `test-vault`                                                               |
+| M1  | `fan-core` parser + validator | all TM fixtures pass; round-trip formatting is lossless                                                                               |
+| M2  | FAN in the editor             | reading-view renderer, CM6 highlighting + lint, FAN panel with `fan-core` diagnostics and `FAN-atomic`                                |
+| M3  | Notes + evidence              | note types, built-in templates, findings + Link-evidence modal, ResearchIndex, `.base` files for questions, claims and sources        |
+| M4  | Dashboard + tracker           | mockup 1 working against `test-vault`                                                                                                 |
+| M5  | Arguments                     | builder, finding labels, `FAN-link` and unknown-finding diagnostics, graph status, export, argument tree + review panel (mockups 2–3) |
+| M6  | Matrix + timeline             | mockup 4                                                                                                                              |
+| M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                                   |
+
+M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
+After M6, a short spike checks whether a custom Bases view would be a better home for the evidence
+matrix ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
+
+## 7. Testing strategy
+
+- **fan-core**: Vitest unit tests driven by the TM fixtures; property-style round-trip tests.
+- **Plugin logic**: `ResearchIndex` and the directions logic run against an in-memory fake of the
+  metadata they read. Keep Obsidian-specific glue thin so most logic is testable this way.
+- **Manual QA**: `test-vault/` holds the sample data shown in the mockups. A `dev` script symlinks
+  the build output into `test-vault/.obsidian/plugins/` with hot reload.
+
+## 8. Decisions and open questions
+
+Decided (2026-11-29):
+
+- **One atomic argument per note**, linked to its parent through `parent` and `supports`/`addresses`
+  (§4.2).
+- **`end`** is a convenience keyphrase that closes a block (§3.1).
+- **`%`** starts a comment that runs to the end of the line (§3.1).
+- **Claims are always separate notes.** A claim lists its questions; a question's claims are
+  derived (§4.1).
+- **Findings are separate from evidence links**, and finding labels are global
+  ([ADR-0002](adr/0002-findings-separate-from-evidence-links.md), §4.3–4.4).
+- **Export renames note-local labels by their position in the tree**
+  ([ADR-0003](adr/0003-export-qualifies-labels.md)).
+- **An evaluation is a kind of source**, not a separate note type (§4.1).
+- **Bases**: the plugin ships `.base` files for the flat note types. The evidence matrix stays a
+  native view, with a Bases spike after M6 ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
+- **Desktop only for v1** (`isDesktopOnly: true`). Papers are read on a tablet, but notes and
+  arguments are processed on the laptop.
+
+Non-goals:
+
+- **Importing annotations.** Findings are typed or pasted into the Link-evidence modal on purpose:
+  restating a finding is part of understanding it.
+
+No open questions remain. The vocabulary is defined in [`CONTEXT.md`](../CONTEXT.md).
