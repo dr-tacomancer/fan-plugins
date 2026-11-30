@@ -6,7 +6,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { parse } from "fan-core";
-import { dashboardModel, ResearchIndex, trackerModel, type NoteInput } from "research-core";
+import {
+  dashboardModel,
+  matrixModel,
+  ResearchIndex,
+  trackerModel,
+  type NoteInput,
+} from "research-core";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { firstFanText } from "../src/fan/fences";
@@ -55,16 +61,25 @@ describe("test-vault sample data", () => {
     expect(index.claimsOf(question!.id)).toHaveLength(3);
   });
 
-  it("has three sources, one of them an evaluation", () => {
-    expect(index.sources().map((s) => s.sourceType)).toEqual(["preprint", "evaluation", "paper"]);
+  it("has six sources, one of them an evaluation", () => {
+    expect(index.sources().map((s) => s.sourceType)).toEqual([
+      "preprint",
+      "evaluation",
+      "blog",
+      "paper",
+      "paper",
+      "preprint",
+    ]);
   });
 
-  it("links contradicting and qualifying evidence to the recall claim", () => {
+  it("links evidence of every stance to the recall claim", () => {
     const recall = byName.get("Sparse attention preserves long-range recall")!;
     expect(index.evidenceFor(recall).map((e) => [e.source.citekey, e.link.stance])).toEqual([
       ["chen2024", "qualifies"],
       ["eval-recall-64k", "contradicts"],
+      ["kim-blog", "related"],
       ["lee2025", "contradicts"],
+      ["park2023", "supports"],
     ]);
   });
 
@@ -74,21 +89,44 @@ describe("test-vault sample data", () => {
     expect(index.rootArgumentsOf(claim).map((a) => a.id)).toHaveLength(1);
   });
 
-  it("gives the question a dashboard with balances and thin-evidence directions", () => {
+  it("gives the question a dashboard with balances, thin evidence and an evaluation disagreement", () => {
     const model = dashboardModel(index, index.questions()[0]!.id, { currentYear: 2026 })!;
-    expect(model.stats).toBe("3 sources · 4 findings · 1 evaluation");
+    expect(model.stats).toBe("6 sources · 10 findings · 1 evaluation");
     expect(model.claims.map((c) => [c.title, c.supporting, c.contradicting, c.assessment])).toEqual(
       [
-        ["Sparse attention halves compute at 64k tokens", 3, 0, "accepted"],
-        ["Sparse attention is unsuitable beyond 32k tokens", 2, 0, "doubted"],
-        ["Sparse attention preserves long-range recall", 0, 5, "unassessed"],
+        ["Sparse attention halves compute at 64k tokens", 4, 1, "accepted"],
+        ["Sparse attention is unsuitable beyond 32k tokens", 7, 0, "doubted"],
+        ["Sparse attention preserves long-range recall", 2, 5, "unassessed"],
       ],
     );
     expect(model.directions.map((d) => d.text)).toEqual([
       "Open defeater {D1} in “C1 – sparse attention unsuitable”: Retrofitted <sparse attention> with retraining preserves recall",
       "Bare premise {P2} in “C1 – sparse attention unsuitable”: Compute savings do not offset the accuracy loss for retrieval",
-      "“Sparse attention halves compute at 64k tokens” rests on 1 source",
-      "“Sparse attention is unsuitable beyond 32k tokens” rests on 1 source",
+      "“Sparse attention is unsuitable beyond 32k tokens” rests on 2 sources",
+      "eval-recall-64k disagrees with 1 published finding on “Sparse attention preserves long-range recall”",
+    ]);
+  });
+
+  it("builds the question's evidence matrix: sources by year, the evaluation last", () => {
+    const model = matrixModel(index, index.questions()[0]!.id)!;
+    expect(model.columns.map((c) => [c.title, c.supporting, c.contradicting])).toEqual([
+      ["Sparse attention halves compute at 64k tokens", 4, 1],
+      ["Sparse attention is unsuitable beyond 32k tokens", 7, 0],
+      ["Sparse attention preserves long-range recall", 2, 5],
+    ]);
+    expect(model.rows.map((r) => [r.citekey, r.quality, r.evaluation])).toEqual([
+      ["park2023", "high", false],
+      ["chen2024", "medium", false],
+      ["lee2025", "high", false],
+      ["wu2026", "—", false],
+      ["kim-blog", "low", false],
+      ["eval-recall-64k", "—", true],
+    ]);
+    const wu = model.rows.find((r) => r.citekey === "wu2026")!;
+    expect(wu.cells.map((c) => c.chips)).toEqual([
+      [{ stance: "contradicts", count: 1, weight: 1 }],
+      [{ stance: "supports", count: 2 }],
+      [],
     ]);
   });
 

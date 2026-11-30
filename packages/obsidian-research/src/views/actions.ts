@@ -1,6 +1,6 @@
 /**
  * Carries out the actions the research views offer (`research-core`'s `ViewAction`): opening a
- * note or an argument tree, promoting a claim to a question or a premise or defeater to a claim,
+ * note, an evidence matrix or an argument tree, promoting a claim to a question or a premise or defeater to a claim,
  * and the argument builder's actions (develop a premise, counter a defeater, add a finding as a
  * defeater).
  */
@@ -18,6 +18,8 @@ import { promoteToClaim, promoteToQuestion } from "../commands";
 export interface ResearchHost extends ArgumentHost {
   /** Open (or reveal) the research dashboard of a question. */
   openDashboard(questionId: NoteId): Promise<void>;
+  /** Open (or reveal) the evidence matrix of a question. */
+  openEvidenceMatrix(questionId: NoteId): Promise<void>;
 }
 
 /**
@@ -36,6 +38,9 @@ export function runAction(host: ResearchHost, action: ViewAction): void {
       return;
     case "promote-to-claim":
       promoteToClaim(host, action.text, action.claim);
+      return;
+    case "open-evidence-matrix":
+      void host.openEvidenceMatrix(action.question);
       return;
     case "open-argument-tree":
       void host.openArgumentTree(host.index.rootOf(action.argument) ?? action.argument);

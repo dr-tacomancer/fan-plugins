@@ -55,6 +55,12 @@ export type ViewAction =
       label: string;
     }
   | {
+      /** Open the evidence matrix of a research question. */
+      kind: "open-evidence-matrix";
+      /** The question note. */
+      question: NoteId;
+    }
+  | {
       /** Open the argument tree of the compound argument an argument note belongs to. */
       kind: "open-argument-tree";
       /** The argument note. */

@@ -548,3 +548,145 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   cursor: var(--cursor-link);
   text-decoration: none;
 }
+
+/* Evidence matrix (mockup 4). */
+.fan-matrix {
+  padding: var(--size-4-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-4);
+}
+
+.fan-matrix-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+
+.fan-matrix-header .fan-dash-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2);
+}
+
+/* Many claims overflow sideways; the sticky source column keeps each row identifiable. */
+.fan-matrix-scroll {
+  overflow-x: auto;
+}
+
+.fan-matrix-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-ui-small);
+}
+
+.fan-matrix-grid th,
+.fan-matrix-grid td {
+  padding: var(--size-2-3) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.fan-matrix-source {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 9em;
+  background-color: var(--background-primary);
+  border-right: 1px solid var(--background-modifier-border);
+}
+
+.fan-matrix-claim {
+  min-width: 8em;
+  max-width: 12em;
+  font-weight: var(--font-normal);
+}
+
+.fan-matrix-claim-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fan-matrix-supports-text {
+  color: var(--fan-supports);
+}
+
+.fan-matrix-contradicts-text {
+  color: var(--fan-contradicts);
+}
+
+/* Evaluations: the user's own results, drawn with a dashed outline. */
+.fan-matrix-evaluation > th,
+.fan-matrix-evaluation > td {
+  border-bottom: 1px dashed var(--text-faint);
+}
+
+/* Only the group's first row gets a top edge, so the group is outlined once, not row by row. */
+:not(.fan-matrix-evaluation) + .fan-matrix-evaluation > th,
+:not(.fan-matrix-evaluation) + .fan-matrix-evaluation > td,
+.fan-matrix-evaluation:first-child > th,
+.fan-matrix-evaluation:first-child > td {
+  border-top: 1px dashed var(--text-faint);
+}
+
+.fan-matrix-evaluation > th {
+  border-left: 1px dashed var(--text-faint);
+}
+
+.fan-matrix-evaluation > td:last-child {
+  border-right: 1px dashed var(--text-faint);
+}
+
+.fan-matrix-cell {
+  white-space: nowrap;
+}
+
+.fan-matrix-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  margin-right: var(--size-2-2);
+  padding: 0 var(--size-2-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.fan-matrix-supports {
+  color: var(--fan-supports);
+}
+
+.fan-matrix-contradicts {
+  color: var(--fan-contradicts);
+}
+
+.fan-matrix-qualifies {
+  color: var(--text-normal);
+}
+
+.fan-matrix-related {
+  color: var(--text-faint);
+  font-weight: var(--font-normal);
+}
+
+.fan-matrix-pips {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.fan-matrix-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.fan-dash-matrix {
+  margin-left: var(--size-4-2);
+}
