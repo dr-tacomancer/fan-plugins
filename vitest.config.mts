@@ -17,6 +17,9 @@ export default defineConfig({
       exclude: ["**/*.test.ts"],
       reporter: ["json"],
       reportsDirectory: "coverage",
+      // Vitest skips the coverage files when a test fails unless this is set, and the report
+      // script needs them to post a report on a failing run.
+      reportOnFailure: true,
     },
   },
 });
