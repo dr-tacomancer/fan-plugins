@@ -84,6 +84,14 @@ describe("argument directions", () => {
           label: "Counter defeater",
           action: { kind: "counter-defeater", argument: "Root.md", label: "D1" },
         },
+        {
+          label: "Promote to claim",
+          action: {
+            kind: "promote-to-claim",
+            text: "Retraining preserves recall",
+            claim: CLAIM_ID,
+          },
+        },
         { label: "Open argument", action: { kind: "open-note", note: "Root.md" } },
       ],
     });
@@ -93,6 +101,14 @@ describe("argument directions", () => {
         {
           label: "Develop premise",
           action: { kind: "develop-premise", argument: "Child.md", label: "P1" },
+        },
+        {
+          label: "Promote to claim",
+          action: {
+            kind: "promote-to-claim",
+            text: "Our evaluation reproduced it at long context",
+            claim: CLAIM_ID,
+          },
         },
         { label: "Open argument", action: { kind: "open-note", note: "Child.md" } },
       ],
@@ -107,6 +123,60 @@ describe("argument directions", () => {
         { label: "Open source", action: { kind: "open-note", note: "lee.md" } },
       ],
     });
+  });
+});
+
+describe("promote to claim", () => {
+  /**
+   * The action kinds of each direction row of a kind.
+   *
+   * @param notes - The vault.
+   * @param kind - The direction kind.
+   * @returns One list of action kinds per row.
+   */
+  const actionKinds = (notes: ReturnType<typeof argumentVault>, kind: string) =>
+    dashboardModel(load(notes), "Q.md", OPTIONS)!
+      .directions.filter((r) => r.kind === kind)
+      .map((r) => r.actions.map((a) => a.action.kind));
+
+  it("drops FAN term marks from the text, since it becomes a note name", () => {
+    const vault = withNotes(
+      argumentVault(),
+      n(
+        "Root",
+        { type: "argument", claim: `[[${CLAIM}]]` },
+        ROOT_FAN.replace("Recall degrades {P1}", "Recall /degrades/ at <long context> {P9}"),
+      ),
+    );
+    const row = dashboardModel(load(vault), "Q.md", OPTIONS)!.directions.find((r) =>
+      r.text.includes("{P9}"),
+    );
+    expect(row?.actions.find((a) => a.action.kind === "promote-to-claim")?.action).toEqual({
+      kind: "promote-to-claim",
+      text: "Recall degrades at long context",
+      claim: CLAIM_ID,
+    });
+  });
+
+  it("isn't offered for a premise that only refers to a label", () => {
+    const vault = withNotes(
+      argumentVault(),
+      n(
+        "Root",
+        { type: "argument", claim: `[[${CLAIM}]]` },
+        ROOT_FAN.replace("Compute savings do not offset the loss {P2}", "{P1}"),
+      ),
+    );
+    const refRow = dashboardModel(load(vault), "Q.md", OPTIONS)!.directions.find(
+      (r) => r.kind === "bare-premise" && r.text.endsWith(": {P1}"),
+    );
+    expect(refRow?.actions.map((a) => a.action.kind)).toEqual(["open-note"]);
+  });
+
+  it("isn't offered for an unaddressed contradiction", () => {
+    expect(actionKinds(argumentVault(), "unaddressed-contradiction")).toEqual([
+      ["add-defeater", "open-note"],
+    ]);
   });
 });
 

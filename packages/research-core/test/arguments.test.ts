@@ -296,3 +296,69 @@ describe("checkArgument", () => {
     expect(load().checkArgument("Q.md", parse(ROOT_FAN))).toEqual([]);
   });
 });
+
+describe("premiseHints", () => {
+  /**
+   * The bare-premise hints for an argument note's live text.
+   *
+   * @param index - The index.
+   * @param id - The note.
+   * @param text - Its live FAN text.
+   * @returns The parsed text and the hints.
+   */
+  function hints(index: ReturnType<typeof load>, id: string, text: string) {
+    const scope = index.scopeOf(id);
+    const doc = parse(text, { externalLabels: scope.labels, externalBindings: scope.bindings });
+    return { doc, hints: index.premiseHints(id, doc) };
+  }
+
+  it("hints on a labelled bare premise, placed on the premise and naming its label", () => {
+    const index = load();
+    const { doc, hints: found } = hints(index, "Root.md", ROOT_FAN);
+    expect(found).toEqual([
+      expect.objectContaining({
+        code: "FAN-link",
+        severity: "hint",
+        message: "Premise {P2} has no sub-argument or finding.",
+        span: doc.arguments[0]!.premises[1]!.span,
+      }),
+    ]);
+  });
+
+  it("offers to create a sub-argument for the premise, not a text edit", () => {
+    const [hint] = hints(load(), "Root.md", ROOT_FAN).hints;
+    expect(hint?.develop).toEqual({ label: "Create sub-argument for {P2}", premise: "P2" });
+    expect(hint?.fix).toBeUndefined();
+  });
+
+  it("doesn't hint on a premise a child note supports, ignoring the label's case", () => {
+    const index = load(
+      withNotes(
+        argumentVault(),
+        n("Child", { type: "argument", parent: "[[Root]]", supports: "p1" }, CHILD_FAN),
+      ),
+    );
+    const labels = hints(index, "Root.md", ROOT_FAN).hints.map((h) => h.develop?.premise);
+    expect(labels).toEqual(["P2"]);
+  });
+
+  it("doesn't hint on a premise labelled with a finding id", () => {
+    const { hints: found } = hints(load(), "Child.md", CHILD_FAN);
+    expect(found.map((h) => h.develop?.premise)).toEqual(["P1"]);
+  });
+
+  it("doesn't hint on a premise without a label", () => {
+    const text = ROOT_FAN.replace("the loss {P2}", "the loss");
+    expect(hints(load(), "Root.md", text).hints).toEqual([]);
+  });
+
+  it("returns nothing for a note that isn't an argument", () => {
+    expect(load().premiseHints("Q.md", parse(ROOT_FAN))).toEqual([]);
+  });
+
+  it("checks the live text, so a premise just typed gets a hint before the index catches up", () => {
+    const text = ROOT_FAN.replace("the loss {P2}\n", "the loss {P2}\n    Latency rises {P3}\n");
+    const found = hints(load(), "Root.md", text).hints.map((h) => h.develop?.premise);
+    expect(found).toEqual(["P2", "P3"]);
+  });
+});

@@ -18,7 +18,7 @@ import {
   type Severity,
   type TextEdit,
 } from "fan-core";
-import type { Fix, ResearchDiagnostic, Scope } from "research-core";
+import type { DevelopFix, Fix, ResearchDiagnostic, Scope } from "research-core";
 import { findFanFences, type FanFence } from "./fences";
 
 /** One `fan` block of a note, parsed. */
@@ -49,6 +49,8 @@ export interface NoteDiagnostic {
   fix?: TextEdit;
   /** The fix's button text, such as `Wrap in < >`; set whenever `fix` is. */
   fixLabel?: string;
+  /** A fix that creates a sub-argument for a premise instead of editing; undefined when none. */
+  develop?: DevelopFix;
 }
 
 /** The result of {@link checkNote}. */
@@ -133,6 +135,8 @@ export function checkNote(markdown: string, options: CheckNoteOptions): NoteChec
         line: lineOf(lineStarts, from),
         rule: RULES[d.code],
       };
+      const develop = (d as ResearchDiagnostic).develop;
+      if (develop) out.develop = { ...develop };
       const wrap = wrapTermFix(doc, d, i === 0 && research ? research.scope.bindings : []);
       const fix: Fix | undefined =
         (d as ResearchDiagnostic).fix ?? (wrap && { label: "Wrap in < >", edit: wrap });

@@ -8,6 +8,7 @@
  * (opening a note, prompting for a new question). Nothing here knows a host's link syntax.
  */
 import type { Direction, DirectionOptions } from "./analysis";
+import { withoutTermMarks } from "./arguments";
 import type { ResearchIndex } from "./ResearchIndex";
 import type { Strength } from "fan-core";
 import type { Assessment, FormVerdict, NoteId, Stance } from "./types";
@@ -24,6 +25,17 @@ export type ViewAction =
       /** Create a research question from a claim (the host prompts for its name). */
       kind: "promote-to-question";
       /** The claim it starts from. */
+      claim: NoteId;
+    }
+  | {
+      /**
+       * Create a claim from a premise's or defeater's text (the host prompts for its name). The
+       * new claim serves the same research questions as the claim the argument concludes.
+       */
+      kind: "promote-to-claim";
+      /** The text it starts from, without FAN term marks. */
+      text: string;
+      /** The claim whose questions the new claim serves. */
       claim: NoteId;
     }
   | {
@@ -363,6 +375,13 @@ function directionRow(
                 action: { kind: "develop-premise", argument: d.argument, label: d.label },
               },
         );
+      }
+      // A chunk that only refers to a label has no text of its own to make a claim from.
+      if (d.ref === undefined) {
+        actions.push({
+          label: "Promote to claim",
+          action: { kind: "promote-to-claim", text: withoutTermMarks(d.text), claim: d.claim },
+        });
       }
       actions.push({ label: "Open argument", action: { kind: "open-note", note: d.argument } });
       return {

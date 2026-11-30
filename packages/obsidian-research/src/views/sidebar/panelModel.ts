@@ -77,6 +77,7 @@ export function panelModel(
         canSplit: d.code === "FAN-atomic" && d.from <= firstBlockEnd,
       };
       if (d.fixLabel !== undefined) item.fixLabel = d.fixLabel;
+      else if (d.develop) item.fixLabel = d.develop.label;
       return item;
     }),
   };

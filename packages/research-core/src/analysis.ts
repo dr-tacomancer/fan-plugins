@@ -49,8 +49,10 @@ export type Direction =
       argument: NoteId;
       /** The defeater's label; undefined when it has none. */
       label?: string;
-      /** The defeater's text. */
+      /** The defeater's text; `{ref}` when it only refers to a label. */
       text: string;
+      /** The label the defeater only refers to (a chunk like `{P1}`); undefined otherwise. */
+      ref?: string;
     }
   | {
       /** A premise in one of the claim's argument trees with no sub-argument or finding. */
@@ -61,8 +63,10 @@ export type Direction =
       argument: NoteId;
       /** The premise's label; undefined when it has none. */
       label?: string;
-      /** The premise's text. */
+      /** The premise's text; `{ref}` when it only refers to a label. */
       text: string;
+      /** The label the premise only refers to (a chunk like `{P1}`); undefined otherwise. */
+      ref?: string;
     }
   | {
       /** Fewer than the threshold of distinct sources have a non-`related` link. */

@@ -11,7 +11,7 @@
 import { debounce, ItemView, MarkdownView, type WorkspaceLeaf } from "obsidian";
 import { mount, unmount } from "svelte";
 import { findingsBuilderModel } from "research-core";
-import { insertIntoEditor, splitIntoChild } from "../../argumentCommands";
+import { developPremise, insertIntoEditor, splitIntoChild } from "../../argumentCommands";
 import { checkNote, type NoteDiagnostic } from "../../fan/noteDiagnostics";
 import { noteResearch } from "../../fan/noteResearch";
 import type { ResearchHost } from "../actions";
@@ -192,7 +192,7 @@ export class FanPanel extends ItemView {
   }
 
   /**
-   * Apply a row's quick fix.
+   * Apply a row's quick fix: edit the text, or start creating a sub-argument for a bare premise.
    *
    * @remarks
    * The rows may be up to {@link REFRESH_DELAY_MS} old, so the note is checked again first and
@@ -207,6 +207,10 @@ export class FanPanel extends ItemView {
     const fresh = this.refresh().find(
       (d) => d.code === stale.code && d.line === stale.line && d.message === stale.message,
     );
+    if (fresh?.develop && view.file) {
+      developPremise(this.host, view.file.path, fresh.develop.premise);
+      return;
+    }
     if (!fresh?.fix) return;
     const { editor } = view;
     editor.replaceRange(

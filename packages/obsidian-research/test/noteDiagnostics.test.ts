@@ -160,6 +160,27 @@ describe("checkNote with research context", () => {
     expect(second.map((d) => d.code)).toEqual(["FAN-atomic", "FAN-ref", "FAN-5"]);
   });
 
+  it("carries a create-sub-argument fix with its label and no text edit", () => {
+    const [d] = checkNote(md, {
+      isArgumentNote: true,
+      research: {
+        scope: { labels: ["P1"], bindings: [{ term: "x", value: "y" }] },
+        check: (doc): ResearchDiagnostic[] => [
+          {
+            code: "FAN-link",
+            severity: "hint",
+            message: "m",
+            span: doc.arguments[0]!.premises[0]!.span,
+            develop: { label: "Create sub-argument for {P3}", premise: "P3" },
+          },
+        ],
+      },
+    }).diagnostics;
+    expect(d?.develop).toEqual({ label: "Create sub-argument for {P3}", premise: "P3" });
+    expect(d?.fix).toBeUndefined();
+    expect(d?.fixLabel).toBeUndefined();
+  });
+
   it("labels the wrap fix", () => {
     const fan =
       "believing\n  Sam is <x>\nis justified by these premises\n  x holds\nwith\n  <x> : y\n";

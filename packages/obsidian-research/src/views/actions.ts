@@ -1,7 +1,8 @@
 /**
  * Carries out the actions the research views offer (`research-core`'s `ViewAction`): opening a
- * note or an argument tree, promoting a claim to a question, and the argument builder's actions
- * (develop a premise, counter a defeater, add a finding as a defeater).
+ * note or an argument tree, promoting a claim to a question or a premise or defeater to a claim,
+ * and the argument builder's actions (develop a premise, counter a defeater, add a finding as a
+ * defeater).
  */
 import { MarkdownView, type App } from "obsidian";
 import type { NoteId, ViewAction } from "research-core";
@@ -11,7 +12,7 @@ import {
   developPremise,
   type ArgumentHost,
 } from "../argumentCommands";
-import { promoteToQuestion } from "../commands";
+import { promoteToClaim, promoteToQuestion } from "../commands";
 
 /** What the research views need from the plugin. */
 export interface ResearchHost extends ArgumentHost {
@@ -32,6 +33,9 @@ export function runAction(host: ResearchHost, action: ViewAction): void {
       return;
     case "promote-to-question":
       promoteToQuestion(host, action.claim);
+      return;
+    case "promote-to-claim":
+      promoteToClaim(host, action.text, action.claim);
       return;
     case "open-argument-tree":
       void host.openArgumentTree(host.index.rootOf(action.argument) ?? action.argument);

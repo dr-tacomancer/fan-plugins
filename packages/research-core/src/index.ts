@@ -48,6 +48,7 @@ export {
   sameText,
   type ArgumentLookup,
   type ArgumentTree,
+  type DevelopFix,
   type Fix,
   type ResearchDiagnostic,
   type Scope,
