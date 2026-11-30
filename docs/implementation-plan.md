@@ -23,12 +23,17 @@ Principles that shape every decision below:
 5. **Automate syntax, assist judgment.** FAN's syntax rules (1–7, E) are checked mechanically.
    Semantic rules (A–D) become review checklist items, matching Holloway's position that they are
    enforced manually.
+6. **Keep the host thin.** Obsidian is the first host, not the only one. Anything that doesn't need
+   the host's API lives in a host-neutral package, so a later port (for example to Logseq) reuses
+   the FAN language and the research model and only writes its own storage, views and commands
+   ([ADR-0005](adr/0005-host-neutral-research-core.md)).
 
 ## 2. Repository layout
 
-`fan-plugins` becomes a small npm-workspaces monorepo. The FAN language lives in its own package,
-free of Obsidian dependencies, so it can be tested in isolation and reused later (for example a VS
-Code extension or a CLI linter).
+`fan-plugins` becomes a small npm-workspaces monorepo. The FAN language and the research model each
+live in their own package, free of Obsidian dependencies, so they can be tested in isolation and
+reused by another host (a Logseq plugin, a VS Code extension or a CLI linter). Each host is its
+own package that depends on the two cores.
 
 ```
 fan-plugins/
@@ -36,12 +41,15 @@ fan-plugins/
 │   ├── fan-core/                 # FAN 2023 language: lexer, parser, AST, validator, formatter
 │   │   ├── src/
 │   │   └── test/fixtures/        # every valid/invalid example from the TM
-│   └── obsidian-research/        # the Obsidian plugin
+│   ├── research-core/            # research model: types, property parsing, finding ids,
+│   │                             #   evidence edits, ResearchIndex, templates (§4.5)
+│   └── obsidian-research/        # the Obsidian plugin (first host)
 │       ├── src/
 │       ├── manifest.json
 │       ├── versions.json
 │       ├── styles.css
 │       └── esbuild.config.mjs
+│   # a later host, e.g. logseq-research/, sits beside obsidian-research/
 ├── test-vault/                   # sample vault (the sparse-attention example) for manual QA
 ├── design/mockups/               # UI mockups (design canvas sources)
 ├── docs/
@@ -329,19 +337,62 @@ vault, so the same label can appear in several arguments.
 - If the finding or its source note is deleted, the argument shows a `FAN-ref` "unknown finding"
   diagnostic.
 
+### 4.5 Host-neutral model (`research-core`)
+
+§4.1–4.4 describe the model as Obsidian stores it: YAML frontmatter, folders and wikilinks. The
+model itself does not depend on that storage. `research-core` holds the parts any host can reuse
+([ADR-0005](adr/0005-host-neutral-research-core.md)). Like `fan-core`, it is pure TypeScript with
+no runtime dependencies and no host imports.
+
+```
+research-core/src/
+├── types.ts          # Question, Claim, Source, Finding, EvidenceLink, Argument, Problem
+├── parseNote.ts      # a note's properties (plain object) → typed model; collects problems
+├── findingId.ts      # f-<citekey>-<suffix>, collision-checked against a set of known ids
+├── evidenceEdit.ts   # add a finding / evidence link to a plain properties object
+├── ResearchIndex.ts  # questions ↔ claims ↔ evidence ↔ arguments, over a host-supplied source
+├── templates.ts      # placeholder filling ({{title}}, {{date}}, {{claim}})
+└── index.ts
+```
+
+The seams between `research-core` and a host:
+
+- **Properties in, properties out.** The core reads and edits a note's properties as a plain
+  object. The host decides where they live: YAML frontmatter in Obsidian, block properties or a
+  database in another app. Writing them back (`processFrontMatter` in Obsidian) is the host's job.
+- **Notes are identified by an opaque id** the host supplies (a file path in Obsidian, a page
+  name or uuid elsewhere). The core never parses it.
+- **Links are resolved by the host.** The core receives link values as written (`[[Title]]`) and
+  asks a host-supplied resolver which note they point to. To write a link, it asks a host-supplied
+  link maker. Neither app's link syntax is hard-wired.
+- **Change events come from the host.** `ResearchIndex` exposes `upsert(note)`, `remove(id)` and
+  `rename(from, to)`; the host wires its own events to them and supplies the timer used for
+  debouncing.
+- **Host-only features stay in the host:** `.base` files, folder settings, modals, views and
+  commands. Template text is a host concern too, because it encodes the host's property syntax;
+  only the placeholder filling is shared.
+
+Not designed yet: how a host whose properties cannot hold nested lists of objects (for example
+Logseq's `key:: value` properties) stores findings and evidence links. That host will need its
+own encoding, such as child blocks, mapped to the same plain objects. It gets its own decision
+when a port is planned.
+
 ## 5. The Obsidian plugin
 
 ````
 obsidian-research/src/
 ├── main.ts                     # ResearchPlugin: onload/onunload, registers everything below
-├── settings.ts                 # settings tab + defaults (folders, vocabularies, scales)
+├── settings.ts                 # settings tab + defaults (folders, templates, weight scale)
 ├── model/
-│   ├── types.ts                # Question, Claim, Source, Finding, EvidenceLink, Argument
-│   ├── parseNote.ts            # frontmatter → typed model (tolerant; collects problems)
-│   └── writeNote.ts            # processFrontMatter / vault.process wrappers
+│   ├── metadataSource.ts       # metadataCache → research-core: properties, ids, link resolver
+│   ├── writeNote.ts            # create notes from templates (template-file setting, folders)
+│   ├── templates.ts            # built-in frontmatter templates
+│   ├── folders.ts              # folder patterns with {{topic}}
+│   └── text.ts                 # link targets, finding text from a line, note-name checks
 ├── index/
-│   ├── ResearchIndex.ts        # in-memory graph: questions ↔ claims ↔ evidence ↔ arguments
+│   ├── researchIndex.ts        # wires metadataCache/vault events to research-core's ResearchIndex
 │   └── FanIndex.ts             # per-file fan ASTs + diagnostics (via fan-core)
+├── bases.ts                    # .base files for questions, claims and sources
 ├── fan/
 │   ├── fences.ts               # find ```fan blocks in a note (CommonMark fences)
 │   ├── noteDiagnostics.ts      # validate a note's blocks; diagnostics in note offsets
@@ -358,7 +409,8 @@ obsidian-research/src/
 │       └── ReviewPanel.ts      # checklist + verdict for the active argument
 ├── modals/
 │   ├── LinkEvidenceModal.ts    # mockup 5 (Modal + Setting rows)
-│   └── ClaimSuggest.ts         # FuzzySuggestModal over claims
+│   ├── ClaimSuggest.ts         # AbstractInputSuggest over claims, for the modal's claim field
+│   └── NamePromptModal.ts      # name (and topic) prompt for the New … commands
 ├── ui/                         # shared Svelte components (bars, chips, tree nodes)
 ├── commands.ts
 └── statusBar.ts
@@ -369,9 +421,10 @@ obsidian-research/src/
 - `onload`: load settings; register views, the code-block processor, the editor extension, commands,
   the ribbon icon and the status-bar item. Defer indexing to `workspace.onLayoutReady` so startup
   stays fast.
-- **ResearchIndex** builds once from `metadataCache` (frontmatter only, no file reads). It updates
-  incrementally on `metadataCache.on('changed')` and on vault `rename` and `delete`, debounced
-  roughly 300 ms. It emits typed events (`index-updated`, `question-updated:<path>`) that views
+- **ResearchIndex** (in `research-core`, §4.5) builds once from `metadataCache` (frontmatter only,
+  no file reads). The plugin's `index/researchIndex.ts` feeds it `metadataCache.on('changed')` and
+  vault `rename` and `delete`, and the index debounces them by roughly 300 ms. It emits typed events
+  (`index-updated`, and `question-updated:<id>` for each question whose view changed) that views
   subscribe to.
 - **FanIndex** (deferred to M5, when cross-note labels first need it; until then the editor and
   the FAN panel parse the active note's live text) reads only argument notes, or notes whose code sections are ` ```fan `, using
@@ -435,9 +488,11 @@ Each has a "promote to claim/question" action that creates a note from a templat
 ### 5.4 UI technology
 
 - **Views and sidebars**: Svelte 5. It's small, compiles away, and is common in Obsidian plugins.
-  Components take index snapshots as props and never touch the vault directly.
-- **Modals and settings**: Obsidian's native `Modal`, `Setting` and `FuzzySuggestModal`, so they look
-  exactly like core dialogs (mockup 5).
+  Components take index snapshots as props and never touch the vault directly. Derived figures
+  shown in views (evidence balance, research directions, argument summaries) are computed in
+  `research-core` or `fan-core`, so another host shows the same numbers.
+- **Modals and settings**: Obsidian's native `Modal`, `Setting` and `AbstractInputSuggest`
+  (the claim search field), so they look exactly like core dialogs (mockup 5).
 - **Styling**: `styles.css` uses Obsidian variables (`--background-secondary`,
   `--interactive-accent`, `--text-muted` and so on). Stance colours are plugin variables
   (`--fan-supports`, `--fan-contradicts`) with blue and orange defaults, chosen to stay
@@ -445,7 +500,8 @@ Each has a "promote to claim/question" action that creates a note from a templat
 
 ### 5.5 Commands (initial set)
 
-`New research question` · `New claim` · `New argument from claim…` · `Link evidence…` ·
+`New research question` · `New claim` · `New source` · `New argument from claim…` ·
+`Link evidence…` · `Create Bases files for questions, claims and sources` ·
 `Open research dashboard` · `Open argument tree` · `Open evidence matrix` ·
 `FAN: insert premise / defeater / counter-argument` · `FAN: format block` ·
 `FAN: export argument as plain text`
@@ -454,16 +510,16 @@ Each has a "promote to claim/question" action that creates a note from a templat
 
 Each milestone is a shippable increment with a clear finish line.
 
-| #   | Milestone                     | Done when                                                                                                                             |
-| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| M0  | Scaffold                      | monorepo, esbuild, Vitest, lint, CI; empty plugin loads in `test-vault`                                                               |
-| M1  | `fan-core` parser + validator | all TM fixtures pass; round-trip formatting is lossless                                                                               |
-| M2  | FAN in the editor             | reading-view renderer, CM6 highlighting + lint, FAN panel with `fan-core` diagnostics and `FAN-atomic`                                |
-| M3  | Notes + evidence              | note types, built-in templates, findings + Link-evidence modal, ResearchIndex, `.base` files for questions, claims and sources        |
-| M4  | Dashboard + tracker           | mockup 1 working against `test-vault`                                                                                                 |
-| M5  | Arguments                     | builder, finding labels, `FAN-link` and unknown-finding diagnostics, graph status, export, argument tree + review panel (mockups 2–3) |
-| M6  | Matrix + timeline             | mockup 4                                                                                                                              |
-| M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                                   |
+| #   | Milestone                     | Done when                                                                                                                                               |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | Scaffold                      | monorepo, esbuild, Vitest, lint, CI; empty plugin loads in `test-vault`                                                                                 |
+| M1  | `fan-core` parser + validator | all TM fixtures pass; round-trip formatting is lossless                                                                                                 |
+| M2  | FAN in the editor             | reading-view renderer, CM6 highlighting + lint, FAN panel with `fan-core` diagnostics and `FAN-atomic`                                                  |
+| M3  | Notes + evidence              | `research-core` package; note types, built-in templates, findings + Link-evidence modal, ResearchIndex, `.base` files for questions, claims and sources |
+| M4  | Dashboard + tracker           | mockup 1 working against `test-vault`                                                                                                                   |
+| M5  | Arguments                     | builder, finding labels, `FAN-link` and unknown-finding diagnostics, graph status, export, argument tree + review panel (mockups 2–3)                   |
+| M6  | Matrix + timeline             | mockup 4                                                                                                                                                |
+| M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                                                     |
 
 M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
 After M6, a short spike checks whether a custom Bases view would be a better home for the evidence
@@ -472,8 +528,11 @@ matrix ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
 ## 7. Testing strategy
 
 - **fan-core**: Vitest unit tests driven by the TM fixtures; property-style round-trip tests.
-- **Plugin logic**: `ResearchIndex` and the directions logic run against an in-memory fake of the
-  metadata they read. Keep Obsidian-specific glue thin so most logic is testable this way.
+- **research-core**: `ResearchIndex`, the directions logic and the evidence edits run against an
+  in-memory fake of the host's metadata source and link resolver. A test checks that no file in
+  `research-core` or `fan-core` imports `obsidian` (or any other host API).
+- **Plugin logic**: keep Obsidian-specific glue thin. Plugin modules that don't import `obsidian`
+  are unit-tested; the rest is checked by hand in `test-vault/`.
 - **Manual QA**: `test-vault/` holds the sample data shown in the mockups. A `dev` script copies
   the build output into `test-vault/.obsidian/plugins/` after each rebuild, and the Hot Reload
   community plugin reloads it. It copies rather than symlinks because on macOS file events fire on
@@ -498,6 +557,13 @@ Decided (2026-11-29):
   native view, with a Bases spike after M6 ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
 - **Desktop only for v1** (`isDesktopOnly: true`). Papers are read on a tablet, but notes and
   arguments are processed on the laptop.
+
+Decided (2026-11-30):
+
+- **The research model lives in a host-neutral `research-core` package**, beside `fan-core`, so
+  a later port to another app (for example Logseq) reuses it
+  ([ADR-0005](adr/0005-host-neutral-research-core.md), §4.5). How such a host stores findings and
+  evidence links is left until a port is planned.
 
 Non-goals:
 

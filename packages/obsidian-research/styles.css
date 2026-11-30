@@ -216,3 +216,9 @@ body .cm-tooltip-lint .cm-diagnosticAction {
 body .cm-tooltip-lint .cm-diagnosticAction:hover {
   background-color: var(--interactive-accent-hover);
 }
+
+/* Secondary text in the research modals (claim paths, the source a link comes from). */
+.fan-muted {
+  color: var(--text-muted);
+  font-size: var(--font-smaller);
+}
