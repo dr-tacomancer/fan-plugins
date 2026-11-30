@@ -73,10 +73,23 @@ export interface Fix {
   edit: TextEdit;
 }
 
+/**
+ * A quick fix that creates a sub-argument for a premise (a child note that develops it), instead
+ * of editing the text. The host prompts for the new note's name.
+ */
+export interface DevelopFix {
+  /** The button's text, such as `Create sub-argument for {P2}`. */
+  label: string;
+  /** The premise's label, as written. */
+  premise: string;
+}
+
 /** A diagnostic from the research index, possibly with a quick fix. */
 export interface ResearchDiagnostic extends Diagnostic {
-  /** The fix offered; undefined when there is none. */
+  /** The text-edit fix offered; undefined when there is none. */
   fix?: Fix;
+  /** The create-a-sub-argument fix offered; undefined when there is none. */
+  develop?: DevelopFix;
 }
 
 /**
@@ -289,9 +302,14 @@ function gap(
   chunk: Chunk,
 ): Direction {
   const text = chunk.ref === undefined ? chunk.text : `{${chunk.ref}}`;
-  return chunk.label === undefined
-    ? { kind, claim, argument, text }
-    : { kind, claim, argument, label: chunk.label, text };
+  return {
+    kind,
+    claim,
+    argument,
+    text,
+    ...(chunk.label === undefined ? {} : { label: chunk.label }),
+    ...(chunk.ref === undefined ? {} : { ref: chunk.ref }),
+  };
 }
 
 /**
@@ -365,6 +383,56 @@ export function checkArgument(
 
   for (const chunk of doc.blocks.flatMap((b) => b.chunks)) checkFinding(lookup, chunk, out);
   return out.sort((a, b) => a.span.start - b.span.start || a.span.end - b.span.end);
+}
+
+/**
+ * Hints on the bare premises of an argument note, each offering to create a sub-argument for it
+ * (the `create sub-argument for {P2}` quick fix, §5.3).
+ *
+ * @remarks
+ * A premise is bare when no child note supports its label and its label isn't a finding id, as
+ * in the argument tree (§3.4). Premises without a label get no hint: a child's `supports` has
+ * nothing to name. The text may be the editor's live text, so a premise typed a moment ago is
+ * checked before the index has read it; the children come from the index. Kept apart from
+ * {@link checkArgument}, whose diagnostics report problems, while a bare premise is only work
+ * still to do.
+ *
+ * @param lookup - The index.
+ * @param id - The note.
+ * @param doc - Its FAN, parsed.
+ * @returns One `FAN-link` hint per bare labelled premise of the note's argument, in text order;
+ *   empty when the note isn't an argument note.
+ *
+ * @example
+ * ```ts
+ * premiseHints(index, "Arguments/Root.md", doc);
+ * // [{ code: "FAN-link", severity: "hint", develop: { label: "Create sub-argument for {P2}", premise: "P2" }, … }]
+ * ```
+ */
+export function premiseHints(
+  lookup: ArgumentLookup,
+  id: NoteId,
+  doc: FanDocument,
+): ResearchDiagnostic[] {
+  if (lookup.note(id)?.kind !== "argument") return [];
+  const supported = new Set(
+    lookup.childrenOf(id).flatMap((c) => (c.supports === undefined ? [] : [labelKey(c.supports)])),
+  );
+  return (doc.arguments[0]?.premises ?? []).flatMap((chunk): ResearchDiagnostic[] => {
+    const label = chunk.label;
+    if (label === undefined || isFindingLabelDefault(label) || supported.has(labelKey(label))) {
+      return [];
+    }
+    return [
+      {
+        code: "FAN-link",
+        severity: "hint",
+        message: `Premise {${label}} has no sub-argument or finding.`,
+        span: { ...chunk.span },
+        develop: { label: `Create sub-argument for {${label}}`, premise: label },
+      },
+    ];
+  });
 }
 
 /**
@@ -461,6 +529,25 @@ export function sameText(a: string, b: string): boolean {
 }
 
 /**
+ * A chunk's text without FAN term marks, for use outside FAN (such as a note name).
+ *
+ * @param s - The text.
+ * @returns It without `< >` and `/ /` marks, with whitespace collapsed and trimmed.
+ *
+ * @example
+ * ```ts
+ * withoutTermMarks("Recall /degrades/ at <long context>"); // "Recall degrades at long context"
+ * ```
+ */
+export function withoutTermMarks(s: string): string {
+  return s
+    .replace(/<([^<>]*)>/g, "$1")
+    .replace(/\/([^/\s][^/]*)\//g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * Normalise a text for {@link sameText}.
  *
  * @param s - The text.
@@ -468,11 +555,7 @@ export function sameText(a: string, b: string): boolean {
  *   a final period.
  */
 function normalize(s: string): string {
-  return s
-    .replace(/<([^<>]*)>/g, "$1")
-    .replace(/\/([^/\s][^/]*)\//g, "$1")
-    .replace(/\s+/g, " ")
-    .trim()
+  return withoutTermMarks(s)
     .replace(/\s*\.$/, "")
     .toLowerCase();
 }

@@ -497,7 +497,11 @@ but stay out of the balance.
   weight, or a `rejected` claim whose supporting weight exceeds its contradicting weight. `doubted`
   and `unassessed` are never flagged.
 
-Each has a "promote to claim/question" action that creates a note from a template.
+Each has a "promote to claim/question" action that creates a note from a template. Thin and stale
+claims promote to a question. Open defeaters and bare premises promote to a claim: the chunk's
+text, without term marks, under the same topic and questions (not when the chunk only refers to a
+label). Unaddressed contradictions, evaluation disagreements and assessment mismatches have no
+promote action.
 
 ### 5.3 FAN in the editor
 
@@ -506,9 +510,11 @@ Each has a "promote to claim/question" action that creates a note from a templat
   validation summary.
 - **Live Preview / source mode**: a CodeMirror 6 extension applies highlighting decorations inside
   ` ```fan ` fences and feeds diagnostics to `@codemirror/lint`. Quick fixes include
-  "wrap term in `< >`" (Rule 5) and "create sub-argument for {P2}".
+  "wrap term in `< >`" (Rule 5) and "create sub-argument for {P2}". The second comes with a
+  `FAN-link` hint on each labelled bare premise of an argument note and opens the same prompt as
+  "Develop premise…".
 - **Builder**: commands insert a premise or a defeater through the `Editor` API, so undo history
-  stays normal. They append to the right block (the premise block, or `unless`, created at the
+  stays normal. They work in any note with a `fan` block, not only argument notes. They append to the right block (the premise block, or `unless`, created at the
   end of the argument when missing) with the next free `P<n>` or `D<n>` label, rather than at the
   cursor, so the result is always valid FAN. The FAN panel's findings builder inserts a finding
   the same way, labelled with its id. A counter-argument is always a child note ("Counter

@@ -87,10 +87,10 @@ export function registerArgumentCommands(plugin: Plugin, host: ArgumentHost): vo
     plugin.addCommand({
       id: `insert-${kind}`,
       name: `FAN: insert ${kind}`,
-      editorCheckCallback: (checking, editor, view) => {
-        if (!isArgumentNoteFile(app, view.file) || findFanFences(editor.getValue()).length === 0) {
-          return false;
-        }
+      // Any note with a `fan` block, not only argument notes: the chunk goes into the first
+      // block's argument, so the result is valid FAN wherever the block lives.
+      editorCheckCallback: (checking, editor) => {
+        if (findFanFences(editor.getValue()).length === 0) return false;
         if (!checking) promptInsert(host, editor, kind);
         return true;
       },
@@ -232,7 +232,7 @@ export async function addDefeater(
  * Insert a premise or defeater into the editor's argument, labelled with a finding's id when one
  * is given.
  *
- * @param editor - The editor holding an argument note.
+ * @param editor - The editor holding a note with a `fan` block.
  * @param kind - Premise or defeater.
  * @param text - The chunk's text.
  * @param label - The label; defaults to the next free `P<n>` or `D<n>`.
@@ -348,7 +348,7 @@ function pickLabel(
  * Ask for a premise's or defeater's text and insert it into the editor.
  *
  * @param ctx - The plugin's settings and index.
- * @param editor - The editor holding the argument note.
+ * @param editor - The editor holding a note with a `fan` block.
  * @param kind - Premise or defeater.
  */
 function promptInsert(ctx: ResearchContext, editor: Editor, kind: "premise" | "defeater"): void {

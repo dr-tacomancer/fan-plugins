@@ -23,6 +23,7 @@ import {
   argumentDirections,
   argumentTree,
   checkArgument,
+  premiseHints,
   rootOf,
   scopeOf,
   type ArgumentLookup,
@@ -500,6 +501,18 @@ export class ResearchIndex implements ArgumentLookup {
    */
   checkArgument(id: NoteId, doc: FanDocument): ResearchDiagnostic[] {
     return checkArgument(this, id, doc);
+  }
+
+  /**
+   * Hints on an argument note's bare premises, each offering to create a sub-argument for it
+   * (§5.3).
+   *
+   * @param id - The note.
+   * @param doc - Its FAN as the editor holds it, parsed.
+   * @returns The hints, with offsets into `doc.text`; empty for a note that isn't an argument.
+   */
+  premiseHints(id: NoteId, doc: FanDocument): ResearchDiagnostic[] {
+    return premiseHints(this, id, doc);
   }
 
   /**

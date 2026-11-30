@@ -39,6 +39,16 @@ describe("noteInsertEdit", () => {
     expect(applyEdit(md, edit)).toContain("    B {P1}\nunless\n    Not A {f-x-1}\n```\n");
   });
 
+  it("inserts into a note that isn't an argument note, or has no type", () => {
+    const body = "```fan\nbelieving\n    A\nis justified by these premises\n    B {P1}\n```\n";
+    for (const note of ["---\ntype: claim\n---\n" + body, "# Scratch\n\n" + body]) {
+      const premise = applyEdit(note, noteInsertEdit(note, "premise", "C")!);
+      expect(premise).toContain("    B {P1}\n    C {P2}\n```\n");
+      const defeater = applyEdit(note, noteInsertEdit(note, "defeater", "Not A")!);
+      expect(defeater).toContain("    B {P1}\nunless\n    Not A {D1}\n```\n");
+    }
+  });
+
   it("returns undefined when the note has no fan block or no argument", () => {
     expect(noteInsertEdit("# T\n", "premise", "C")).toBeUndefined();
     expect(noteInsertEdit("```fan\n```\n", "defeater", "C")).toBeUndefined();

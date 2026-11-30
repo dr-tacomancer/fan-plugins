@@ -36,7 +36,20 @@ export interface FanEditorOptions {
    * when its text changes.
    */
   watchNoteType?: (view: EditorView, recheck: () => void) => () => void;
+  /**
+   * Start creating a sub-argument for a premise of the note in this editor (the
+   * `Create sub-argument for {P2}` quick fix). Optional: without it, bare-premise hints have no action.
+   */
+  developPremise?: DevelopPremise;
 }
+
+/**
+ * Asks the host to create a sub-argument for a premise of the note an editor holds.
+ *
+ * @param state - The editor's state, which tells the host which note it is.
+ * @param premise - The premise's label, as written.
+ */
+export type DevelopPremise = (state: EditorState, premise: string) => void;
 
 /**
  * Tells the editor to check its note again although the text is unchanged, for example after
@@ -104,10 +117,14 @@ export function fanDecorations(noteCheck: NoteCheck): DecorationSet {
  * Turn a note check into CodeMirror lint diagnostics.
  *
  * @param noteCheck - The note's check, from {@link fanCheckField}.
- * @returns One lint diagnostic per FAN diagnostic, with its quick fix (such as `Wrap in < >`) as
- *   an action where there is one.
+ * @param developPremise - Runs a "Create sub-argument" fix; without it, those fixes get no action.
+ * @returns One lint diagnostic per FAN diagnostic, with its quick fix (such as `Wrap in < >` or
+ *   `Create sub-argument for {P2}`) as an action where there is one.
  */
-export function fanLintDiagnostics(noteCheck: NoteCheck): LintDiagnostic[] {
+export function fanLintDiagnostics(
+  noteCheck: NoteCheck,
+  developPremise?: DevelopPremise,
+): LintDiagnostic[] {
   return noteCheck.diagnostics.map((d) => {
     const out: LintDiagnostic = {
       from: d.from,
@@ -117,9 +134,18 @@ export function fanLintDiagnostics(noteCheck: NoteCheck): LintDiagnostic[] {
       source: `${d.rule} (${d.code})`,
     };
     const fix = d.fix;
+    const develop = d.develop;
     // Only FAN-5 carries the wrap fix; it keeps whatever the author typed inside the range since
     // the lint ran, where other fixes replace the range outright.
-    if (fix && d.code !== "FAN-5") {
+    if (develop && developPremise) {
+      out.actions = [
+        {
+          name: develop.label,
+          // Creates a note rather than editing this one, so the range is not used.
+          apply: (view) => developPremise(view.state, develop.premise),
+        },
+      ];
+    } else if (fix && d.code !== "FAN-5") {
       out.actions = [
         {
           name: d.fixLabel ?? "Fix",
@@ -161,7 +187,7 @@ export function fanLintDiagnostics(noteCheck: NoteCheck): LintDiagnostic[] {
  * ```
  */
 export function fanEditorExtension(options: FanEditorOptions): Extension {
-  const { watchNoteType } = options;
+  const { watchNoteType, developPremise } = options;
   return [
     optionsFacet.of(options),
     fanCheckField,
@@ -173,7 +199,7 @@ export function fanEditorExtension(options: FanEditorOptions): Extension {
         ]
       : []),
     EditorView.decorations.from(fanCheckField, fanDecorations),
-    linter((view) => fanLintDiagnostics(view.state.field(fanCheckField)), {
+    linter((view) => fanLintDiagnostics(view.state.field(fanCheckField), developPremise), {
       needsRefresh: (update) =>
         update.transactions.some((tr) => tr.effects.some((e) => e.is(recheckNote))),
     }),

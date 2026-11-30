@@ -17,6 +17,7 @@ import {
   fanLintDiagnostics,
   recheckNote,
 } from "../src/fan/editorExtension";
+import type { NoteCheck } from "../src/fan/noteDiagnostics";
 
 /** A note with prose, a fan block and a js block. */
 const NOTE =
@@ -163,5 +164,48 @@ describe("fanLintDiagnostics: other fixes", () => {
     } as unknown as EditorView;
     d!.actions![0]!.apply(view, d!.from, d!.to);
     expect(state.doc.toString()).toBe("abc xyz");
+  });
+});
+
+describe("fanLintDiagnostics: create sub-argument", () => {
+  const check: NoteCheck = {
+    blocks: [],
+    argumentCount: 0,
+    diagnostics: [
+      {
+        code: "FAN-link",
+        severity: "hint",
+        message: "Premise {P2} has no sub-argument or finding.",
+        from: 4,
+        to: 7,
+        line: 1,
+        rule: "Note links",
+        develop: { label: "Create sub-argument for {P2}", premise: "P2" },
+      },
+    ],
+  };
+
+  it("offers an action that asks the host to develop the premise, leaving the text alone", () => {
+    let state = EditorState.create({ doc: "abc def" });
+    const calls: [EditorState, string][] = [];
+    const [d] = fanLintDiagnostics(check, (s, premise) => calls.push([s, premise]));
+    expect(d!.actions?.map((a) => a.name)).toEqual(["Create sub-argument for {P2}"]);
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch(spec: Parameters<EditorState["update"]>[0]) {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+    d!.actions![0]!.apply(view, d!.from, d!.to);
+    expect(calls).toEqual([[state, "P2"]]);
+    expect(state.doc.toString()).toBe("abc def");
+  });
+
+  it("shows the hint without an action when the host can't develop premises", () => {
+    const [d] = fanLintDiagnostics(check);
+    expect(d?.message).toContain("{P2}");
+    expect(d?.actions).toBeUndefined();
   });
 });

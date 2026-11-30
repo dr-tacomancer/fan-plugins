@@ -12,7 +12,7 @@
  */
 import { debounce, editorInfoField, Plugin } from "obsidian";
 import type { NoteId, ResearchIndex } from "research-core";
-import { registerArgumentCommands } from "./argumentCommands";
+import { developPremise, registerArgumentCommands } from "./argumentCommands";
 import { registerResearchCommands } from "./commands";
 import { renderFanBlock } from "./fan/codeBlock";
 import { fanEditorExtension } from "./fan/editorExtension";
@@ -77,6 +77,10 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
           isArgumentNoteFile(this.app, state.field(editorInfoField, false)?.file),
         research: (state) =>
           noteResearch(this.index, state.field(editorInfoField, false)?.file?.path),
+        developPremise: (state, premise) => {
+          const path = state.field(editorInfoField, false)?.file?.path;
+          if (path) developPremise(this, path, premise);
+        },
         // The cache learns about a new `type` only after the edit, and the index about a
         // parent's labels or a finding's text only after its debounce, so check the editor
         // again once they have.

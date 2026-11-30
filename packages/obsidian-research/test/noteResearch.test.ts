@@ -46,6 +46,17 @@ describe("noteResearch", () => {
     expect(research.check(doc).length).toBeGreaterThan(0);
   });
 
+  it("adds the index's bare-premise hints to its checks", () => {
+    const index = load();
+    const research = noteResearch(index, "Root.md")!;
+    const doc = parse("believing\n  Claim\nis justified by these premises\n  A {P1}\n  C {P2}\n");
+    expect(research.check(doc)).toEqual([
+      ...index.checkArgument("Root.md", doc),
+      ...index.premiseHints("Root.md", doc),
+    ]);
+    expect(research.check(doc).map((d) => d.develop?.premise)).toEqual(["P2"]);
+  });
+
   it("gives nothing for a note that isn't an argument, or for no note", () => {
     const index = load();
     expect(noteResearch(index, "Claim.md")).toBeUndefined();

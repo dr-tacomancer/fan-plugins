@@ -2,7 +2,7 @@
  * The research commands of M3 (`docs/implementation-plan.md` §5.5): new question, claim and
  * source notes, Link evidence, and Create Bases files.
  */
-import { normalizePath, Notice, type App, type Plugin } from "obsidian";
+import { normalizePath, Notice, type App, type Plugin, type TFile } from "obsidian";
 import { citekeyProblem, type NoteId, type ResearchIndex } from "research-core";
 import { BASE_FILES } from "./bases";
 import { resolveFolder, topicFromPath, vaultPath } from "./model/folders";
@@ -128,24 +128,71 @@ function newClaim(ctx: ResearchContext): void {
     ? ctx.app.metadataCache.getFileCache(active)?.frontmatter?.["type"]
     : undefined;
   const question = type === "research-question" ? active : null;
+  const topic = question
+    ? topicFromPath(ctx.settings.folders["research-question"], question.path)
+    : undefined;
+  promptClaim(ctx, { questions: question ? [question] : [], ...(topic ? { topic } : {}) });
+}
+
+/**
+ * Ask for a claim's name, starting from a premise's or defeater's text, then create it under
+ * the same topic and research questions as the claim its argument concludes (the "Promote to
+ * claim" research direction).
+ *
+ * @remarks
+ * The argument is left unchanged; the user decides whether to link the new claim to it.
+ *
+ * @param ctx - App, settings and index.
+ * @param text - The premise's or defeater's text, without term marks.
+ * @param fromClaim - The claim the argument concludes.
+ */
+export function promoteToClaim(ctx: ResearchContext, text: string, fromClaim: NoteId): void {
+  const questions = ctx.index
+    .questions()
+    .filter((q) => ctx.index.claimsOf(q.id).some((c) => c.id === fromClaim))
+    .flatMap((q) => {
+      const file = ctx.app.vault.getFileByPath(q.id);
+      return file ? [file] : [];
+    });
+  const topic = topicFromPath(ctx.settings.folders.claim, fromClaim);
+  promptClaim(ctx, { name: text, questions, ...(topic ? { topic } : {}) });
+}
+
+/** Starting values for the "New claim" prompt. */
+interface ClaimDraft {
+  /** The claim's name; undefined for an empty field. */
+  name?: string;
+  /** The research questions it will serve. */
+  questions: TFile[];
+  /** The topic whose claim folder it goes in; undefined for none. */
+  topic?: string;
+}
+
+/**
+ * Ask for a claim's name, then create it in its topic's claim folder, listing its questions.
+ *
+ * @param ctx - App, settings and index.
+ * @param draft - The starting name, the questions and the topic.
+ */
+function promptClaim(ctx: ResearchContext, draft: ClaimDraft): void {
+  const { questions, topic } = draft;
+  const serves = questions.map((q) => q.basename).join(", ");
   new NamePromptModal(ctx.app, {
     title: "New claim",
     fields: [
       {
         key: "name",
         name: "Claim",
-        desc: question
-          ? `A sentence that can be true or false. It will serve ${question.basename}.`
+        desc: serves
+          ? `A sentence that can be true or false. It will serve ${serves}.`
           : "A sentence that can be true or false.",
+        ...(draft.name ? { value: draft.name } : {}),
       },
     ],
     onSubmit: async ({ name = "" }) => {
-      const topic = question
-        ? topicFromPath(ctx.settings.folders["research-question"], question.path)
-        : undefined;
       const folder = resolveFolder(ctx.settings.folders.claim, topic);
       return create(ctx, "claim", folder, name, (path) =>
-        question ? { questions: [wikilinkTo(ctx.app, question, path)] } : {},
+        questions.length ? { questions: questions.map((q) => wikilinkTo(ctx.app, q, path)) } : {},
       );
     },
   }).open();
