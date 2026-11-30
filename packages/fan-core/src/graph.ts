@@ -133,7 +133,7 @@ export function buildGraph(doc: FanDocument, options: GraphOptions = {}): Argume
   // In-text links: conclusion `{P1}` develops premise P1; `% addresses {D1}` counters D1.
   const local: LinkedChild[] = [];
   for (const argument of doc.arguments) {
-    const addresses = argument.comments.map((c) => ADDRESSES.exec(c.text)?.[1]).find(Boolean);
+    const addresses = addressesLabel(argument);
     if (addresses !== undefined) local.push({ argument, addresses });
     else if (argument.conclusion?.ref !== undefined) {
       local.push({ argument, supports: argument.conclusion.ref });
@@ -217,6 +217,21 @@ export function buildGraph(doc: FanDocument, options: GraphOptions = {}): Argume
     }
   }
   return doc.arguments.filter((a) => !attached.has(a)).map((a) => build(a, new Set()));
+}
+
+/**
+ * The defeater label an argument's `% addresses {D1}` comment names.
+ *
+ * @param argument - The argument.
+ * @returns The label, trimmed, from its first such comment; undefined when it has none.
+ *
+ * @example
+ * ```ts
+ * addressesLabel(parse("% addresses {D1}\nbelieving\n  A").arguments[0]); // "D1"
+ * ```
+ */
+export function addressesLabel(argument: Argument): string | undefined {
+  return argument.comments.map((c) => ADDRESSES.exec(c.text)?.[1]?.trim()).find(Boolean);
 }
 
 /**

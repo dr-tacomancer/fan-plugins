@@ -3,10 +3,13 @@
  * properties from the metadata cache, note ids as vault paths, and wikilink resolution.
  *
  * @remarks
- * Reads frontmatter from `metadataCache` only, never note bodies.
+ * Properties come from `metadataCache`. The only note text the index gets is an argument note's
+ * first `fan` block, which callers pass in when they have the text.
  */
 import { parseLinktext, type App, type TFile } from "obsidian";
 import type { NoteId, NoteInput } from "research-core";
+import { firstFanText } from "../fan/fences";
+import { isArgumentFrontmatter } from "../fan/noteType";
 import { wikilinkTarget } from "./text";
 
 /**
@@ -14,16 +17,32 @@ import { wikilinkTarget } from "./text";
  *
  * @param app - The Obsidian app.
  * @param file - A Markdown file.
- * @returns Its path as id, its basename, its cached frontmatter (undefined if none) and its
- *   modification time.
+ * @param markdown - The note's text, when the caller has it; its first `fan` block is passed on.
+ * @returns Its path as id, its basename, its cached frontmatter (undefined if none), its
+ *   modification time and its first `fan` block.
  */
-export function noteInput(app: App, file: TFile): NoteInput {
-  return {
+export function noteInput(app: App, file: TFile, markdown?: string): NoteInput {
+  const input: NoteInput = {
     id: file.path,
     basename: file.basename,
     properties: app.metadataCache.getFileCache(file)?.frontmatter,
     modified: file.stat.mtime,
   };
+  const fan = markdown === undefined ? undefined : firstFanText(markdown);
+  if (fan !== undefined) input.fan = fan;
+  return input;
+}
+
+/**
+ * A file as `research-core` sees it, reading the note's text when it is an argument note.
+ *
+ * @param app - The Obsidian app.
+ * @param file - A Markdown file.
+ * @returns The note input; reads the file (from Obsidian's cache) only for argument notes.
+ */
+export async function readNoteInput(app: App, file: TFile): Promise<NoteInput> {
+  const isArgument = isArgumentFrontmatter(app.metadataCache.getFileCache(file)?.frontmatter);
+  return noteInput(app, file, isArgument ? await app.vault.cachedRead(file) : undefined);
 }
 
 /**

@@ -90,3 +90,13 @@ function isClosing(line: string, marker: string): boolean {
   const run = m?.[1];
   return run !== undefined && run[0] === marker[0] && run.length >= marker.length;
 }
+
+/**
+ * The body of a note's first `fan` block: an argument note's argument (ADR-0001).
+ *
+ * @param markdown - The note's full text.
+ * @returns The body, or undefined when the note has no `fan` block.
+ */
+export function firstFanText(markdown: string): string | undefined {
+  return findFanFences(markdown)[0]?.text;
+}

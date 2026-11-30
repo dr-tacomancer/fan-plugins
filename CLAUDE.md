@@ -5,28 +5,31 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: milestone M4 (dashboard + tracker) done.** An npm-workspaces monorepo
+**Current state: milestone M5 (arguments) done.** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
 Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
 `test/fixtures/`, plus host-neutral presentation helpers: tokens, render model, summary, quick
-fixes, `FAN-atomic` counting), `packages/research-core` (the host-neutral research model: note
-properties → typed model, finding ids, evidence edits, `ResearchIndex`, evidence balance and
-research directions, and the dashboard and tracker display models), `packages/obsidian-research`
-(the plugin, plugin id `fan-research`: reading-view renderer, CodeMirror 6 highlighting and lint,
-the FAN panel in Svelte 5, settings, the research index wiring, the New question/claim/source,
-Link evidence and Create Bases files commands, the research dashboard and the tracker panel) and
-`test-vault/`.
+fixes, `FAN-atomic` counting, builder edits), `packages/research-core` (the host-neutral research
+model, depending only on `fan-core`: note properties and argument notes' FAN → typed model,
+finding ids, evidence edits, `ResearchIndex`, cross-note argument trees and their `FAN-link` and
+finding checks, evidence balance and research directions, export, new-note drafts, and the
+dashboard, tracker, argument tree, review and findings-builder display models),
+`packages/obsidian-research` (the plugin, plugin id `fan-research`: reading-view renderer,
+CodeMirror 6 highlighting and lint, the FAN panel in Svelte 5, settings, the research index
+wiring, the New question/claim/source, Link evidence and Create Bases files commands, the
+research dashboard and the tracker panel, the argument builder commands, the argument tree view
+and the review panel) and `test-vault/`.
 
 Keep anything that doesn't need Obsidian out of the plugin, so a second host (for example a
 Logseq plugin) can reuse it: FAN language code in `fan-core`, the research model (types, property
 parsing, finding ids, evidence edits, `ResearchIndex`, and the figures, wording and actions the
 views show) in `packages/research-core` (ADR-0005,
-plan §4.5). Neither core imports `obsidian`; hosts supply storage, link resolution and
-change events. Plugin modules that don't import `obsidian` (`src/fan/fences.ts`,
-`noteDiagnostics.ts`, `editorExtension.ts`, `src/model/folders.ts`, `templates.ts`, `text.ts`,
-`src/bases.ts`) are unit-tested in `packages/obsidian-research/test/`, which also checks that
+plan §4.5). Neither core imports `obsidian`; hosts supply storage, link resolution, an argument
+note's `fan` text and change events. Core edits and diagnostics are offsets into FAN text. Plugin modules that don't import `obsidian` (`src/fan/fences.ts`,
+`noteDiagnostics.ts`, `noteResearch.ts`, `editorExtension.ts`, `src/model/folders.ts`, `templates.ts`, `text.ts`,
+`src/bases.ts`, `src/model/argumentNote.ts`) are unit-tested in `packages/obsidian-research/test/`, which also checks that
 `test-vault/`'s sample data indexes without problems; the `obsidian` glue (`codeBlock.ts`,
-`views/`, `modals/`, `commands.ts`, `settings.ts`, `main.ts`) is checked by hand in `test-vault/`.
+`views/`, `modals/`, `commands.ts`, `argumentCommands.ts`, `settings.ts`, `main.ts`) is checked by hand in `test-vault/`.
 
 ### Commands
 

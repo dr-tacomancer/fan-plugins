@@ -13,9 +13,21 @@
 
 export type * from "./ast";
 export { checkAtomic } from "./atomic";
+export {
+  applyEdit,
+  insertDefeater,
+  insertPremise,
+  relabel,
+  replaceChunkText,
+  splitArgument,
+  type Insertion,
+  type LabelSite,
+  type Split,
+} from "./builder";
 export { wrapTermFix, type TextEdit } from "./fixes";
 export { format, type FormatOptions } from "./format";
 export {
+  addressesLabel,
   buildGraph,
   reviewItems,
   type ArgumentNode,
@@ -30,6 +42,7 @@ export {
   type TreeTotals,
 } from "./graph";
 export {
+  isFindingLabelDefault,
   labelKey,
   lex,
   markedTerms,

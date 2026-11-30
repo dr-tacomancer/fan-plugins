@@ -10,13 +10,13 @@ import {
   type NoteKind,
 } from "research-core";
 
-/** Note types the plugin creates with its "New …" commands. */
-export type CreatableKind = Exclude<NoteKind, "argument">;
-
 /** The saved settings. */
 export interface ResearchSettings {
-  /** Folder pattern for each creatable note type; may contain `{{topic}}`. */
-  folders: Record<CreatableKind, string>;
+  /**
+   * Folder pattern for each note type; may contain `{{topic}}`. Child arguments go next to their
+   * parent instead.
+   */
+  folders: Record<NoteKind, string>;
   /** Vault path of a template file for each note type; empty means the built-in template. */
   templates: Record<NoteKind, string>;
   /** The weight scale, weakest first. A weight counts as its 1-based position. */
@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS: ResearchSettings = {
     "research-question": "Research Questions/{{topic}}/",
     claim: "{{topic}}/Claims/",
     source: "Literature Notes/",
+    argument: "{{topic}}/Arguments/",
   },
   templates: { "research-question": "", claim: "", source: "", argument: "" },
   weights: [...DEFAULT_WEIGHTS],
@@ -127,7 +128,7 @@ export class ResearchSettingTab extends PluginSettingTab {
       .setName("Folders for new notes")
       .setDesc("Use {{topic}} for the research topic. Without a topic, that part is left out.")
       .setHeading();
-    for (const kind of Object.keys(settings.folders) as CreatableKind[]) {
+    for (const kind of Object.keys(settings.folders) as NoteKind[]) {
       new Setting(containerEl).setName(KIND_LABELS[kind]).addText((text) =>
         text.setValue(settings.folders[kind]).onChange((value) => {
           settings.folders[kind] = value;

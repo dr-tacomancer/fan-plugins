@@ -1,14 +1,20 @@
 /**
  * The FAN panel: a right-sidebar view listing the FAN diagnostics of the active note, with
- * jump-to-line and quick fixes (`docs/implementation-plan.md` §5.2, mockup 2).
+ * jump-to-line and quick fixes, and for argument notes the findings builder
+ * (`docs/implementation-plan.md` §5.2, mockup 2).
  *
  * @remarks
  * The panel follows the most recent Markdown editor in the main area. It checks the editor's
- * live text, not the saved file, and refreshes shortly after each edit.
+ * live text, not the saved file, and refreshes shortly after each edit and whenever the research
+ * index changes (a parent's labels or a finding's text may have changed).
  */
 import { debounce, ItemView, MarkdownView, type WorkspaceLeaf } from "obsidian";
 import { mount, unmount } from "svelte";
+import { findingsBuilderModel } from "research-core";
+import { insertIntoEditor, splitIntoChild } from "../../argumentCommands";
 import { checkNote, type NoteDiagnostic } from "../../fan/noteDiagnostics";
+import { noteResearch } from "../../fan/noteResearch";
+import type { ResearchHost } from "../actions";
 import { isArgumentNoteFile } from "../../fan/noteType";
 import FanPanelComponent from "./FanPanel.svelte";
 import { NO_NOTE, panelModel } from "./panelModel";
@@ -36,6 +42,19 @@ export class FanPanel extends ItemView {
   private shown: NoteDiagnostic[] = [];
   /** Refresh after typing pauses. */
   private readonly refreshSoon = debounce(() => this.refresh(), REFRESH_DELAY_MS, true);
+
+  /**
+   * Create the panel.
+   *
+   * @param leaf - The leaf it lives in.
+   * @param host - The plugin: settings and research index.
+   */
+  constructor(
+    leaf: WorkspaceLeaf,
+    private readonly host: ResearchHost,
+  ) {
+    super(leaf);
+  }
 
   /**
    * The registered view type.
@@ -72,7 +91,12 @@ export class FanPanel extends ItemView {
   override async onOpen(): Promise<void> {
     this.component = mount(FanPanelComponent, {
       target: this.contentEl,
-      props: { onSelect: (i: number) => this.select(i), onFix: (i: number) => this.fix(i) },
+      props: {
+        onSelect: (i: number) => this.select(i),
+        onFix: (i: number) => this.fix(i),
+        onSplit: () => this.split(),
+        onInsert: (kind: "premise" | "defeater", finding: string) => this.insert(kind, finding),
+      },
     }) as unknown as PanelComponent & Record<string, unknown>;
 
     const { workspace, metadataCache } = this.app;
@@ -88,6 +112,7 @@ export class FanPanel extends ItemView {
         if (file === this.target?.file) this.refreshSoon();
       }),
     );
+    this.register(this.host.index.on("index-updated", () => this.refreshSoon()));
     this.target = workspace.getActiveViewOfType(MarkdownView) ?? this.latestMarkdownView();
     this.refresh();
   }
@@ -136,11 +161,16 @@ export class FanPanel extends ItemView {
     let model: PanelModel = NO_NOTE;
     this.shown = [];
     if (view?.file) {
+      const research = noteResearch(this.host.index, view.file.path);
       const check = checkNote(view.editor.getValue(), {
         isArgumentNote: isArgumentNoteFile(this.app, view.file),
+        ...(research ? { research } : {}),
       });
       this.shown = check.diagnostics;
-      model = panelModel(view.file.basename, check);
+      const builder = research
+        ? findingsBuilderModel(this.host.index, view.file.path, check.blocks[0]?.doc)
+        : undefined;
+      model = panelModel(view.file.basename, check, builder);
     }
     this.component?.setModel(model);
     return this.shown;
@@ -184,6 +214,25 @@ export class FanPanel extends ItemView {
       editor.offsetToPos(fresh.fix.from),
       editor.offsetToPos(fresh.fix.to),
     );
+    this.refresh();
+  }
+
+  /** Move the extra argument of the note's first block into a child note. */
+  private split(): void {
+    if (this.target) splitIntoChild(this.host, this.target);
+  }
+
+  /**
+   * Insert a finding into the note's argument as a premise or defeater, labelled with its id.
+   *
+   * @param kind - Premise or defeater.
+   * @param findingId - The finding.
+   */
+  private insert(kind: "premise" | "defeater", findingId: string): void {
+    const view = this.target;
+    const entry = this.host.index.finding(findingId);
+    if (!view || !entry) return;
+    insertIntoEditor(view.editor, kind, entry.finding.text, entry.finding.id);
     this.refresh();
   }
 }

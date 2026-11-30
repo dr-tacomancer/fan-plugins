@@ -2,6 +2,7 @@
  * Tests for `checkNote`: every `fan` block in a note, validated and mapped to note positions.
  */
 import { describe, expect, it } from "vitest";
+import type { ResearchDiagnostic } from "research-core";
 import { checkNote } from "../src/fan/noteDiagnostics";
 
 /** One valid atomic argument. */
@@ -99,5 +100,70 @@ describe("checkNote", () => {
       to: md.indexOf("x holds\nwith") + 1,
       insert: "<x>",
     });
+  });
+});
+
+describe("checkNote with research context", () => {
+  const CHILD = "believing\n  {P1}\nis justified by these premises\n  <x> holds\n";
+  const md = "---\ntype: argument\n---\n" + fence(CHILD) + "\n" + fence(CHILD);
+
+  it("parses the first block with the inherited scope and adds the index's diagnostics", () => {
+    let seen = "";
+    const check = checkNote(md, {
+      isArgumentNote: true,
+      research: {
+        scope: { labels: ["P1"], bindings: [{ term: "x", value: "y" }] },
+        check: (doc): ResearchDiagnostic[] => {
+          seen = doc.text;
+          const chunk = doc.arguments[0]!.premises[0]!;
+          return [
+            {
+              code: "FAN-link",
+              severity: "hint",
+              message: "m",
+              span: chunk.span,
+              fix: {
+                label: "Sync",
+                edit: { from: chunk.span.start, to: chunk.span.end, insert: "Z" },
+              },
+            },
+          ];
+        },
+      },
+    });
+    expect(seen).toBe(CHILD.trimEnd()); // a block body stops before the closing fence's newline
+    const first = check.diagnostics.filter((d) => d.from < md.lastIndexOf("```fan"));
+    expect(first).toEqual([
+      {
+        code: "FAN-link",
+        severity: "hint",
+        message: "m",
+        from: md.indexOf("<x> holds"),
+        to: md.indexOf("<x> holds") + "<x> holds".length,
+        line: 8,
+        rule: "Note links",
+        fix: { from: md.indexOf("<x> holds"), to: md.indexOf("<x> holds") + 9, insert: "Z" },
+        fixLabel: "Sync",
+      },
+    ]);
+  });
+
+  it("checks only the first block against the vault", () => {
+    const check = checkNote(md, {
+      isArgumentNote: true,
+      research: {
+        scope: { labels: ["P1"], bindings: [{ term: "x", value: "y" }] },
+        check: () => [],
+      },
+    });
+    const second = check.diagnostics.filter((d) => d.from > md.lastIndexOf("```fan"));
+    expect(second.map((d) => d.code)).toEqual(["FAN-atomic", "FAN-ref", "FAN-5"]);
+  });
+
+  it("labels the wrap fix", () => {
+    const fan =
+      "believing\n  Sam is <x>\nis justified by these premises\n  x holds\nwith\n  <x> : y\n";
+    const [d] = checkNote(fence(fan), { isArgumentNote: false }).diagnostics;
+    expect(d?.fixLabel).toBe("Wrap in < >");
   });
 });

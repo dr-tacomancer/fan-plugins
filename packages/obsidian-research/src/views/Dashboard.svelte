@@ -127,7 +127,14 @@
                       <button class="fan-dash-link" onclick={() => open(arg.id)}>
                         {arg.title}
                       </button>
-                      <span class="fan-dash-detail">{arg.verdict}</span>
+                      <span class="fan-chip">{arg.verdict}</span>
+                      <button
+                        class="fan-tree-action"
+                        onclick={() => onAction({ kind: "open-argument-tree", argument: arg.id })}
+                      >
+                        Tree
+                      </button>
+                      <div class="fan-dash-detail">{arg.detail}</div>
                     </div>
                   {/each}
                 </td>

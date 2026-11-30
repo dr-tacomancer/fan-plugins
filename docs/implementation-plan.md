@@ -42,7 +42,8 @@ fan-plugins/
 │   │   ├── src/
 │   │   └── test/fixtures/        # every valid/invalid example from the TM
 │   ├── research-core/            # research model: types, property parsing, finding ids,
-│   │                             #   evidence edits, ResearchIndex, templates (§4.5)
+│   │                             #   evidence edits, ResearchIndex, argument trees, export,
+│   │                             #   note drafts, templates (§4.5); depends on fan-core
 │   └── obsidian-research/        # the Obsidian plugin (first host)
 │       ├── src/
 │       ├── manifest.json
@@ -74,6 +75,7 @@ fan-core/src/
 ├── validate.ts     # syntax rules → Diagnostic[]
 ├── graph.ts        # labels → compound-argument graph + node status
 ├── format.ts       # AST → canonical FAN text
+├── builder.ts      # builder edits: insert premise/defeater, replace chunk text, split, relabel
 ├── tokens.ts       # styled ranges (keyphrases, labels, terms, comments) for any editor host
 ├── render.ts       # tokens → lines of segments for a reading view
 ├── summary.ts      # one-line validation summary
@@ -172,7 +174,10 @@ time ([ADR-0002](adr/0002-findings-separate-from-evidence-links.md)). `fan-core`
 finding label through a predicate the caller supplies, defaulting to the `f-` prefix.
 
 M2 ships the `fan-core` codes and `FAN-atomic`. `FAN-link` and the unknown-finding part of
-`FAN-ref` need the ResearchIndex, so they arrive in M5. `fan-core` counts the arguments for
+`FAN-ref` need the ResearchIndex, so they arrive in M5, computed by `research-core`
+(`ResearchIndex.checkArgument`). `FAN-link` adds two warnings the table doesn't list: a
+`supports` or `addresses` label the parent lacks, and a child with neither. A finding label whose
+text differs from the finding's current text gets a `FAN-ref` hint with an update fix (§4.4). `fan-core` counts the arguments for
 `FAN-atomic` (`checkAtomic`); the plugin decides it applies to argument notes. Its "split into child
 note" fix arrives with the builder in M5.
 
@@ -342,7 +347,7 @@ vault, so the same label can appear in several arguments.
 §4.1–4.4 describe the model as Obsidian stores it: YAML frontmatter, folders and wikilinks. The
 model itself does not depend on that storage. `research-core` holds the parts any host can reuse
 ([ADR-0005](adr/0005-host-neutral-research-core.md)). Like `fan-core`, it is pure TypeScript with
-no runtime dependencies and no host imports.
+no host imports; its only dependency is `fan-core`.
 
 ```
 research-core/src/
@@ -351,6 +356,12 @@ research-core/src/
 ├── findingId.ts      # f-<citekey>-<suffix>, collision-checked against a set of known ids
 ├── evidenceEdit.ts   # add a finding / evidence link to a plain properties object
 ├── ResearchIndex.ts  # questions ↔ claims ↔ evidence ↔ arguments, over a host-supplied source
+├── arguments.ts      # cross-note argument trees, inherited scope, FAN-link and finding checks
+├── analysis.ts       # evidence balance and research directions
+├── views.ts          # dashboard and tracker display models
+├── argumentViews.ts  # argument tree, review checklist and findings builder display models
+├── exportArgument.ts # join a compound argument into one FAN document (ADR-0003)
+├── drafts.ts         # new argument notes: name, properties and FAN body
 ├── templates.ts      # placeholder filling ({{title}}, {{date}}, {{claim}})
 └── index.ts
 ```
@@ -365,6 +376,17 @@ The seams between `research-core` and a host:
 - **Links are resolved by the host.** The core receives link values as written (`[[Title]]`) and
   asks a host-supplied resolver which note they point to. To write a link, it asks a host-supplied
   link maker. Neither app's link syntax is hard-wired.
+- **Argument text comes from the host.** With a note's properties, the host passes the text of
+  its first `fan` block, which the core keeps for argument notes only. The host decides how it
+  finds that block in its own storage.
+- **Edits are offsets into FAN text.** Diagnostics, quick fixes and builder inserts that the
+  cores return are measured within the FAN text they were given, never within a host's note. The
+  host maps them into its editor.
+- **Titles come from the host.** The core shows and compares a note's title as `title(id)`, which
+  the host supplies; it never derives a title from a file name.
+- **New notes are drafts.** For a new argument note the core returns a draft: a name, the
+  properties as a plain object (links written by the host's link maker) and the FAN body. The
+  host writes it in its own format.
 - **Change events come from the host.** `ResearchIndex` exposes `upsert(note)`, `remove(id)` and
   `rename(from, to)`; the host wires its own events to them and supplies the timer used for
   debouncing.
@@ -391,25 +413,26 @@ obsidian-research/src/
 │   └── text.ts                 # link targets, finding text from a line, note-name checks
 ├── index/
 │   ├── researchIndex.ts        # wires metadataCache/vault events to research-core's ResearchIndex
-│   └── FanIndex.ts             # per-file fan ASTs + diagnostics (via fan-core)
 ├── bases.ts                    # .base files for questions, claims and sources
 ├── fan/
 │   ├── fences.ts               # find ```fan blocks in a note (CommonMark fences)
 │   ├── noteDiagnostics.ts      # validate a note's blocks; diagnostics in note offsets
 │   ├── codeBlock.ts            # registerMarkdownCodeBlockProcessor('fan'): reading view
 │   ├── editorExtension.ts      # CodeMirror 6: highlighting + lint for ```fan in the editor
-│   └── builder.ts              # insert premise/defeater/counter-argument at the cursor
+│   └── noteResearch.ts         # what the index adds to checking an argument note
+├── argumentCommands.ts         # builder commands: new/child arguments, insert, split, export
 ├── views/
 │   ├── DashboardView.ts        # mockup 1 (ItemView, tab)
 │   ├── ArgumentTreeView.ts     # mockup 3 (ItemView, tab)
 │   ├── EvidenceMatrixView.ts   # mockup 4 (ItemView, tab)
 │   └── sidebar/
 │       ├── TrackerPanel.ts     # questions + recently linked (right sidebar)
-│       ├── FanPanel.ts         # validation + builder for the active argument note (+ .svelte)
-│       └── ReviewPanel.ts      # checklist + verdict for the active argument
+│       ├── FanPanel.ts         # validation + findings builder for the active note (+ .svelte)
+│       └── ReviewPanel.ts      # checklist + verdict for the active argument (+ Review.svelte)
 ├── modals/
 │   ├── LinkEvidenceModal.ts    # mockup 5 (Modal + Setting rows)
 │   ├── ClaimSuggest.ts         # AbstractInputSuggest over claims, for the modal's claim field
+│   ├── PickModal.ts            # fuzzy picker: a claim, a premise or a defeater
 │   └── NamePromptModal.ts      # name (and topic) prompt for the New … commands
 ├── ui/                         # shared Svelte components (bars, chips, tree nodes)
 ├── commands.ts
@@ -426,10 +449,13 @@ obsidian-research/src/
   vault `rename` and `delete`, and the index debounces them by roughly 300 ms. It emits typed events
   (`index-updated`, and `question-updated:<id>` for each question whose view changed) that views
   subscribe to.
-- **FanIndex** (deferred to M5, when cross-note labels first need it; until then the editor and
-  the FAN panel parse the active note's live text) reads only argument notes, or notes whose code sections are ` ```fan `, using
-  `vault.cachedRead`. It parses each block with `fan-core` and caches the result by file modification
-  time.
+- **Argument text lives in the ResearchIndex** (decided 2026-11-30, replacing a separate
+  plugin-side FanIndex). The host passes each argument note's first `fan` block with its
+  properties: from `metadataCache.on('changed')`, which carries the note's text, and at load and
+  rename from `vault.cachedRead` of argument notes only. `research-core` parses it with `fan-core`
+  and builds trees, research directions, export and the vault checks from it, behind the same
+  events, so another host reuses all of it. The editor and the FAN panel still check the active
+  note's live text, with the scope and checks the index supplies.
 - Cross-note label resolution follows the `parent` chain. A child's `{P1}` resolves against its
   parent's labels, so labels only need to be unique within one note. There's no global namespace to
   collide in, except for finding labels, which resolve against the vault-wide finding ids in
@@ -481,9 +507,13 @@ Each has a "promote to claim/question" action that creates a note from a templat
 - **Live Preview / source mode**: a CodeMirror 6 extension applies highlighting decorations inside
   ` ```fan ` fences and feeds diagnostics to `@codemirror/lint`. Quick fixes include
   "wrap term in `< >`" (Rule 5) and "create sub-argument for {P2}".
-- **Builder**: commands with an `editorCallback` insert premise, defeater or counter-argument
-  (`% addresses {D1}` plus a `believing` skeleton whose conclusion the author writes) at the cursor
-  through the `Editor` API. Undo history stays normal.
+- **Builder**: commands insert a premise or a defeater through the `Editor` API, so undo history
+  stays normal. They append to the right block (the premise block, or `unless`, created at the
+  end of the argument when missing) with the next free `P<n>` or `D<n>` label, rather than at the
+  cursor, so the result is always valid FAN. The FAN panel's findings builder inserts a finding
+  the same way, labelled with its id. A counter-argument is always a child note ("Counter
+  defeater", `% addresses {D1}` plus a `believing` skeleton whose conclusion the author writes),
+  never a second argument in the same note (ADR-0001).
 
 ### 5.4 UI technology
 
@@ -502,9 +532,10 @@ Each has a "promote to claim/question" action that creates a note from a templat
 
 `New research question` · `New claim` · `New source` · `New argument from claim…` ·
 `Link evidence…` · `Create Bases files for questions, claims and sources` ·
-`Open research dashboard` · `Open argument tree` · `Open evidence matrix` ·
-`FAN: insert premise / defeater / counter-argument` · `FAN: format block` ·
-`FAN: export argument as plain text`
+`Open research dashboard` · `Open research tracker` · `Open FAN panel` · `Open FAN review panel` ·
+`Open argument tree` · `Open evidence matrix` · `Develop premise…` · `Counter defeater…` ·
+`FAN: insert premise / defeater` · `FAN: split extra argument into child note` ·
+`FAN: format block` · `FAN: export argument as plain text` (copies to the clipboard)
 
 ## 6. Milestones
 
@@ -564,6 +595,14 @@ Decided (2026-11-30):
   a later port to another app (for example Logseq) reuses it
   ([ADR-0005](adr/0005-host-neutral-research-core.md), §4.5). How such a host stores findings and
   evidence links is left until a port is planned.
+- **Argument text goes into the ResearchIndex**, which depends on `fan-core`, instead of a
+  plugin-side FanIndex (§5.1). New argument notes are host-neutral drafts, and core edits are
+  offsets into FAN text (§4.5).
+- **The builder appends to the right block**, not at the cursor, and a counter-argument is always
+  a child note (§5.3).
+- **Export copies the joined argument to the clipboard** (§5.5).
+- **Argument notes get a folder setting** (`{{topic}}/Arguments/` by default). A root argument
+  goes in its claim's topic; a child goes next to its parent.
 
 Non-goals:
 
