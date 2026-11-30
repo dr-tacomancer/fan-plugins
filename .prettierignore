@@ -2,6 +2,9 @@
 design/mockups/*.dc.html
 design/mockups/canvas.json
 
+# Obsidian rewrites the test vault's config files in its own layout whenever it saves them.
+test-vault/.obsidian/
+
 # Claude Code local state
 .claude/
 
