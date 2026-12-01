@@ -2,7 +2,7 @@
  * Carries out the actions the research views offer (`research-core`'s `ViewAction`): opening a
  * note, an evidence matrix or an argument tree, promoting a claim to a question or a premise or defeater to a claim,
  * and the argument builder's actions (develop a premise, counter a defeater, add a finding as a
- * defeater).
+ * defeater), and the evidence matrix's link actions (edit or remove an evidence link).
  */
 import { MarkdownView, type App } from "obsidian";
 import type { NoteId, ViewAction } from "research-core";
@@ -13,6 +13,7 @@ import {
   type ArgumentHost,
 } from "../argumentCommands";
 import { promoteToClaim, promoteToQuestion } from "../commands";
+import { confirmRemoveEvidenceLink, editEvidenceLink } from "../evidenceLinkActions";
 
 /** What the research views need from the plugin. */
 export interface ResearchHost extends ArgumentHost {
@@ -53,6 +54,12 @@ export function runAction(host: ResearchHost, action: ViewAction): void {
       return;
     case "add-defeater":
       void addDefeater(host, action.argument, action.finding);
+      return;
+    case "edit-evidence-link":
+      editEvidenceLink(host, action);
+      return;
+    case "remove-evidence-link":
+      confirmRemoveEvidenceLink(host, action);
       return;
   }
 }

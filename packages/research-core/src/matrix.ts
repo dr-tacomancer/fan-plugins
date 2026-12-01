@@ -21,7 +21,7 @@ import {
   type Source,
   type Stance,
 } from "./types";
-import type { ActionButton } from "./views";
+import type { ActionButton, EvidenceLinkRef } from "./views";
 
 /** Options for {@link matrixModel}. */
 export interface MatrixOptions {
@@ -338,6 +338,8 @@ export interface CellEvidenceLink {
   };
   /** The argument notes that cite the finding, ordered by note id; empty when none does. */
   citingArguments: CellCitingArgument[];
+  /** The actions offered on this link: "Edit link" and "Remove link". */
+  actions: ActionButton[];
 }
 
 /** The evidence behind one source × claim cell of the matrix. */
@@ -412,6 +414,7 @@ export function cellDetailModel(
           title: index.title(c.argument) ?? c.argument,
           prefix: citingPrefix(c),
         })),
+        actions: linkActions({ source: sourceId, finding: finding.id, claim: claimId }),
       };
       if (link.note !== undefined) detail.note = link.note;
       if (finding.locator !== undefined) detail.finding.locator = finding.locator;
@@ -424,6 +427,19 @@ export function cellDetailModel(
     evidenceLinks,
     actions: [{ label: "Open source note", action: { kind: "open-note", note: sourceId } }],
   };
+}
+
+/**
+ * The buttons offered on one evidence link of the cell detail.
+ *
+ * @param link - The link's source note, finding id and claim note.
+ * @returns "Edit link" and "Remove link".
+ */
+function linkActions(link: EvidenceLinkRef): ActionButton[] {
+  return [
+    { label: "Edit link", action: { kind: "edit-evidence-link", ...link } },
+    { label: "Remove link", action: { kind: "remove-evidence-link", ...link } },
+  ];
 }
 
 /**

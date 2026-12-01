@@ -22,6 +22,9 @@ export { citekeyProblem, newFindingId, type FindingIdOptions } from "./findingId
 export {
   addFinding,
   linkEvidence,
+  removeEvidenceLink,
+  updateEvidenceLink,
+  type EvidenceLinkTarget,
   type NewEvidenceLink,
   type NewFinding,
   type SameClaim,
@@ -83,6 +86,7 @@ export {
   dashboardModel,
   trackerModel,
   type ActionButton,
+  type EvidenceLinkRef,
   type ArgumentRow,
   type ClaimRow,
   type DashboardModel,

@@ -1,11 +1,12 @@
 /**
- * Edits to a source note's properties: add a finding, add or update an evidence link
+ * Edits to a source note's properties: add a finding, and add, update or remove an evidence link
  * (`docs/implementation-plan.md` §4.3).
  *
  * @remarks
  * Each function changes a plain properties object in place, the shape Obsidian's
  * `processFrontMatter` hands its callback. Entries and keys the edit doesn't concern are left as
- * they are, including keys the plugin doesn't know. Existing finding ids are never rewritten.
+ * they are, including keys the plugin doesn't know. Existing finding ids are never rewritten, and
+ * no edit here removes a finding (ADR-0002).
  */
 import { isObject } from "./isObject";
 import type { Stance } from "./types";
@@ -73,18 +74,12 @@ export function linkEvidence(
   sameClaim: SameClaim,
 ): "added" | "updated" {
   const evidence = listFor(properties, "evidence");
-  const note = link.note?.trim();
-  const existing = evidence.find(
-    (e): e is Record<string, unknown> =>
-      isObject(e) && e["finding"] === link.finding && sameClaim(e["claim"], link.claim),
-  );
-  if (existing) {
-    existing["stance"] = link.stance;
-    existing["weight"] = link.weight;
-    if (note) existing["note"] = note;
-    else delete existing["note"];
+  const existing = evidence[findLink(evidence, link, sameClaim)];
+  if (isObject(existing)) {
+    setLinkFields(existing, link);
     return "updated";
   }
+  const note = link.note?.trim();
   evidence.push({
     finding: link.finding,
     claim: link.claim,
@@ -93,6 +88,107 @@ export function linkEvidence(
     ...(note ? { note } : {}),
   });
   return "added";
+}
+
+/** Which evidence link to update or remove: a finding and a claim. */
+export interface EvidenceLinkTarget {
+  /** The id of the finding the link cites. */
+  finding: string;
+  /** Link to the claim, written by the host; matched through a {@link SameClaim} callback. */
+  claim: string;
+}
+
+/**
+ * Change an existing evidence link's stance, weight and note. Its finding and claim stay as
+ * written, as do keys the plugin doesn't know.
+ *
+ * @remarks
+ * When the source links the same finding to the same claim more than once, only the first of
+ * those links changes.
+ *
+ * @param properties - The source's properties; changed in place only when the link is found.
+ * @param link - The link to change, found by its finding and claim, and its new values. An empty
+ *   note removes the link's note.
+ * @param sameClaim - Whether an existing `claim` value is the same claim as `link.claim`.
+ * @returns True when the link was found and changed; false (with nothing changed) when there is no
+ *   such link, including when `evidence` is missing or isn't a list.
+ *
+ * @example
+ * ```ts
+ * updateEvidenceLink(fm, { finding: "f-lee-a1b2", claim: "[[A]]", stance: "qualifies", weight: "weak" }, same);
+ * ```
+ */
+export function updateEvidenceLink(
+  properties: Record<string, unknown>,
+  link: NewEvidenceLink,
+  sameClaim: SameClaim,
+): boolean {
+  const evidence = properties["evidence"];
+  if (!Array.isArray(evidence)) return false;
+  const existing: unknown = evidence[findLink(evidence, link, sameClaim)];
+  if (!isObject(existing)) return false;
+  setLinkFields(existing, link);
+  return true;
+}
+
+/**
+ * Remove one evidence link from a source. The finding it cites is kept, since other claims or
+ * arguments may use it (ADR-0002).
+ *
+ * @remarks
+ * When the source links the same finding to the same claim more than once, only the first of
+ * those links is removed.
+ *
+ * @param properties - The source's properties; changed in place only when the link is found.
+ * @param target - The link's finding and claim.
+ * @param sameClaim - Whether an existing `claim` value is the same claim as `target.claim`.
+ * @returns True when the link was removed; false (with nothing changed) when there is no such
+ *   link, including when `evidence` is missing or isn't a list.
+ *
+ * @example
+ * ```ts
+ * removeEvidenceLink(fm, { finding: "f-lee-a1b2", claim: "[[A]]" }, same);
+ * ```
+ */
+export function removeEvidenceLink(
+  properties: Record<string, unknown>,
+  target: EvidenceLinkTarget,
+  sameClaim: SameClaim,
+): boolean {
+  const evidence = properties["evidence"];
+  if (!Array.isArray(evidence)) return false;
+  const at = findLink(evidence, target, sameClaim);
+  if (at < 0) return false;
+  evidence.splice(at, 1);
+  return true;
+}
+
+/**
+ * The position of the first evidence link citing a finding for a claim.
+ *
+ * @param evidence - The source's `evidence` list.
+ * @param target - The finding and claim.
+ * @param sameClaim - Whether an existing `claim` value is the same claim as `target.claim`.
+ * @returns The link's index, or -1 when none matches.
+ */
+function findLink(evidence: unknown[], target: EvidenceLinkTarget, sameClaim: SameClaim): number {
+  return evidence.findIndex(
+    (e) => isObject(e) && e["finding"] === target.finding && sameClaim(e["claim"], target.claim),
+  );
+}
+
+/**
+ * Write a link's stance, weight and note onto an existing entry, removing the note when empty.
+ *
+ * @param entry - The existing evidence entry; changed in place.
+ * @param link - The new values.
+ */
+function setLinkFields(entry: Record<string, unknown>, link: NewEvidenceLink): void {
+  const note = link.note?.trim();
+  entry["stance"] = link.stance;
+  entry["weight"] = link.weight;
+  if (note) entry["note"] = note;
+  else delete entry["note"];
 }
 
 /**

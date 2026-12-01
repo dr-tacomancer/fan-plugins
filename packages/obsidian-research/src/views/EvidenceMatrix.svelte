@@ -1,9 +1,10 @@
 <!--
   The evidence matrix's content (mockup 4): sources as rows, the question's claims as columns,
   and one stance chip per distinct stance in each cell. Selecting a cell shows its evidence links,
-  their findings and the arguments citing them in the detail pane. On a focused cell, arrow keys
-  select and focus the neighbouring cell and Enter opens its source note. Plain data in, actions
-  and selections out; EvidenceMatrixView.ts owns the vault and the selection.
+  their findings and the arguments citing them in the detail pane, each with Edit and Remove
+  buttons. On a focused cell, arrow keys select and focus the neighbouring cell and Enter opens
+  its source note. Plain data in, actions and selections out; EvidenceMatrixView.ts owns the
+  vault and the selection.
 -->
 <script lang="ts">
   import { matrixNeighbour, STANCES } from "research-core";
@@ -237,6 +238,11 @@
                   {/each}
                 </ul>
               {/if}
+              <div class="fan-matrix-detail-actions">
+                {#each link.actions as button (button.label)}
+                  <button onclick={() => onAction(button.action)}>{button.label}</button>
+                {/each}
+              </div>
             </div>
           {/each}
           <div class="fan-matrix-detail-actions">

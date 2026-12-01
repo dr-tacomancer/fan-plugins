@@ -7,7 +7,7 @@
  * first `fan` block, which callers pass in when they have the text.
  */
 import { parseLinktext, type App, type TFile } from "obsidian";
-import type { NoteId, NoteInput } from "research-core";
+import type { NoteId, NoteInput, SameClaim } from "research-core";
 import { firstFanText } from "../fan/fences";
 import { isArgumentFrontmatter } from "../fan/noteType";
 import { wikilinkTarget } from "./text";
@@ -69,4 +69,17 @@ export function resolveLink(app: App, link: string, from: NoteId): NoteId | null
  */
 export function wikilinkTo(app: App, file: TFile, from: NoteId): string {
   return `[[${app.metadataCache.fileToLinktext(file, from, true)}]]`;
+}
+
+/**
+ * Whether an existing `claim` value links to a claim note, resolved from the source note.
+ *
+ * @param app - The Obsidian app.
+ * @param sourcePath - The source note the link is written in.
+ * @param claimPath - The claim note.
+ * @returns A {@link SameClaim} callback for the evidence edits.
+ */
+export function linksToClaim(app: App, sourcePath: string, claimPath: string): SameClaim {
+  return (existing) =>
+    typeof existing === "string" && resolveLink(app, existing, sourcePath) === claimPath;
 }

@@ -354,7 +354,7 @@ research-core/src/
 ├── types.ts          # Question, Claim, Source, Finding, EvidenceLink, Argument, Problem
 ├── parseNote.ts      # a note's properties (plain object) → typed model; collects problems
 ├── findingId.ts      # f-<citekey>-<suffix>, collision-checked against a set of known ids
-├── evidenceEdit.ts   # add a finding / evidence link to a plain properties object
+├── evidenceEdit.ts   # add a finding; add, update or remove an evidence link, on a plain properties object
 ├── ResearchIndex.ts  # questions ↔ claims ↔ evidence ↔ arguments, over a host-supplied source
 ├── arguments.ts      # cross-note argument trees, inherited scope, FAN-link and finding checks
 ├── analysis.ts       # evidence balance and research directions
