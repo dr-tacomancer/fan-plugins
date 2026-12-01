@@ -84,7 +84,8 @@ body {
 
 /* FAN panel (right sidebar). */
 .fan-panel {
-  padding: var(--size-4-2);
+  padding: var(--size-4-2) var(--size-4-3);
+  line-height: var(--line-height-normal);
 }
 
 .fan-panel-title {
@@ -93,12 +94,22 @@ body {
 }
 
 .fan-panel-heading {
+  margin-top: var(--size-4-5);
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
   font-weight: var(--font-semibold);
   letter-spacing: 0.05em;
-  margin-bottom: var(--size-2-2);
+  margin-bottom: var(--size-4-2);
   text-transform: uppercase;
+}
+
+.fan-panel-title + .fan-panel-heading {
+  margin-top: 0;
+}
+
+/* A builder group's caption ("Supports → premise"), between groups. */
+.fan-panel > .fan-panel-where {
+  margin: var(--size-4-3) 0 var(--size-2-3);
 }
 
 .fan-panel-empty {
@@ -110,8 +121,24 @@ body {
   border-radius: var(--radius-s);
   cursor: var(--cursor);
   display: flex;
-  gap: var(--size-2-3);
-  padding: var(--size-2-2);
+  gap: var(--size-4-2);
+  margin-bottom: var(--size-2-3);
+  padding: var(--size-2-3) var(--size-4-2);
+}
+
+/*
+ * A diagnostic's fix button goes on its own line under the message: beside it, a long label
+ * like "Sync conclusion to claim title" squeezed the message to a word or two per line.
+ */
+.fan-panel-item:not(.fan-panel-finding) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: var(--size-2-3);
+}
+
+.fan-panel-item:not(.fan-panel-finding) .fan-panel-fix {
+  grid-column: 2;
+  justify-self: start;
 }
 
 .fan-panel-item:hover {
@@ -126,6 +153,11 @@ body {
 .fan-panel-where {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
+}
+
+.fan-panel-text .fan-panel-where + .fan-panel-message,
+.fan-panel-text .fan-panel-message + .fan-panel-where {
+  margin-top: var(--size-2-1);
 }
 
 .fan-panel-error .fan-panel-icon {
@@ -143,7 +175,7 @@ body {
 .fan-panel-summary {
   color: var(--text-error);
   font-size: var(--font-ui-smaller);
-  margin-top: var(--size-4-2);
+  margin-top: var(--size-4-3);
 }
 
 .fan-panel-summary.fan-panel-valid {
@@ -260,20 +292,24 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   color: var(--text-faint);
 }
 
-/* Links styled as text; buttons keep them keyboard-reachable. */
-.fan-dash-link,
-.fan-tracker-row {
+/*
+ * Links styled as text; buttons keep them keyboard-reachable. Scoped under `.view-content` (every
+ * view's content element) so these rules outrank Obsidian's `button:not(.clickable-icon)`, which
+ * would otherwise give each link a button background and layout.
+ */
+.view-content .fan-dash-link,
+.view-content .fan-tracker-row {
   all: unset;
   cursor: pointer;
 }
 
-.fan-dash-link {
+.view-content .fan-dash-link {
   color: var(--text-normal);
   font-weight: var(--font-medium);
 }
 
-.fan-dash-link:hover,
-.fan-dash-link:focus-visible {
+.view-content .fan-dash-link:hover,
+.view-content .fan-dash-link:focus-visible {
   color: var(--text-accent);
   text-decoration: underline;
 }
@@ -424,14 +460,14 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   margin-top: var(--size-4-3);
 }
 
-.fan-tracker-row {
+.view-content .fan-tracker-row {
   display: block;
   padding: var(--size-2-3) var(--size-4-2);
   border-radius: var(--radius-s);
 }
 
-.fan-tracker-row:hover,
-.fan-tracker-row:focus-visible {
+.view-content .fan-tracker-row:hover,
+.view-content .fan-tracker-row:focus-visible {
   background-color: var(--background-modifier-hover);
 }
 
@@ -450,24 +486,43 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
 /* Argument tree (mockup 3) */
 .fan-tree-node {
   border-left: 2px solid var(--background-modifier-border);
-  padding-left: var(--size-4-3);
-  margin: var(--size-4-2) 0;
+  padding-left: var(--size-4-4);
+  margin: var(--size-4-4) 0;
 }
 
 .fan-tree-conclusion {
   background-color: var(--background-secondary);
   border-radius: var(--radius-s);
-  padding: var(--size-4-2) var(--size-4-3);
+  padding: var(--size-4-3) var(--size-4-4);
 }
 
 .fan-tree-list {
   list-style: none;
-  padding-left: var(--size-4-3);
-  margin: var(--size-4-1) 0;
+  padding-left: var(--size-4-5);
+  margin: var(--size-4-3) 0 0;
 }
 
 .fan-tree-item {
-  margin: var(--size-4-2) 0;
+  margin: 0 0 var(--size-4-5);
+  line-height: var(--line-height-normal);
+}
+
+/* Space between an item's status line and its text. */
+.fan-tree-cap {
+  margin-bottom: var(--size-2-3);
+}
+
+/* The legend and the export button were run together on one line. */
+.fan-tree .fan-dash-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-3) var(--size-4-4);
+  margin-top: var(--size-4-2);
+}
+
+.fan-tree .fan-dash-legend button {
+  margin-left: auto;
 }
 
 .fan-tree-cap {
@@ -535,6 +590,10 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
 }
 
 /* FAN panel findings builder */
+.fan-panel-finding {
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
 .fan-panel-finding.fan-stance-premise {
   border-left: 2px solid var(--fan-supports);
 }
