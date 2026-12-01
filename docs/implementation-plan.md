@@ -563,6 +563,8 @@ Each milestone is a shippable increment with a clear finish line.
 | M6  | Matrix + timeline             | mockup 4: evidence matrix view with cell detail and timeline, `Open evidence matrix` command, dashboard button, Link-evidence modal edit mode           |
 | M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                                                     |
 
+M0–M6 are done; M7 is next.
+
 M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
 After M6, a short spike checks whether a custom Bases view would be a better home for the evidence
 matrix ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).

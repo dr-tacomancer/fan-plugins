@@ -5,8 +5,7 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: milestone M5 (arguments) done; M6 (evidence matrix + timeline) implemented,
-awaiting manual QA in `test-vault/`.** An npm-workspaces monorepo
+**Current state: milestone M6 (evidence matrix + timeline) done.** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
 Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
 `test/fixtures/`, plus host-neutral presentation helpers: tokens, render model, summary, quick
