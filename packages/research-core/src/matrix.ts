@@ -5,7 +5,8 @@
  *
  * @remarks
  * Like the dashboard and tracker models in `views.ts`, it turns the index's lookups into what a
- * view shows, so every host draws the same grid. It refers to notes by id only.
+ * view shows, so every host draws the same grid. It refers to notes by id only. Each cell carries
+ * an accessible label, and `matrixNeighbour` gives the cell an arrow key moves to.
  * `cellDetailModel` describes the evidence behind one selected cell. `questionsForNote` picks
  * which question's matrix a command opens from the active note.
  */
@@ -65,6 +66,13 @@ export interface MatrixCell {
    * the source has no evidence link to the claim.
    */
   chips: MatrixChip[];
+  /**
+   * What a screen reader announces for the cell: the citekey, the claim title and each evidence
+   * link's stance and weight as written, in chip order, e.g.
+   * "lee2025 × Preserves recall: supports, strong; contradicts, moderate", or
+   * "lee2025 × Preserves recall: no evidence" for an empty cell.
+   */
+  label: string;
 }
 
 /** One source row of the matrix. */
@@ -105,8 +113,16 @@ export interface MatrixModel {
 interface LinkedSource {
   /** The source. */
   source: Source;
-  /** Weight positions (1-based) per claim, then per stance, in written order. */
-  byClaim: Map<NoteId, Map<Stance, number[]>>;
+  /** The evidence links per claim, then per stance, in written order. */
+  byClaim: Map<NoteId, Map<Stance, EvidenceLinkWeight[]>>;
+}
+
+/** One evidence link's weight, as written and as a scale position. */
+interface EvidenceLinkWeight {
+  /** The weight as written. */
+  written: string;
+  /** Its 1-based position in the scale; 0 when the scale doesn't hold it. */
+  position: number;
 }
 
 /**
@@ -149,9 +165,9 @@ export function matrixModel(
       if (!entry) linked.set(source.id, (entry = { source, byClaim: new Map() }));
       let stances = entry.byClaim.get(claim.id);
       if (!stances) entry.byClaim.set(claim.id, (stances = new Map()));
-      const positions = stances.get(link.stance) ?? [];
-      positions.push(weights.indexOf(link.weight) + 1);
-      stances.set(link.stance, positions);
+      const links = stances.get(link.stance) ?? [];
+      links.push({ written: link.weight, position: weights.indexOf(link.weight) + 1 });
+      stances.set(link.stance, links);
     }
   }
 
@@ -162,10 +178,14 @@ export function matrixModel(
       citekey: source.citekey,
       quality: source.quality ?? "—",
       evaluation: isEvaluation(source),
-      cells: claims.map((claim) => ({
-        claim: claim.id,
-        chips: chipsOf(byClaim.get(claim.id)),
-      })),
+      cells: columns.map((column) => {
+        const stances = byClaim.get(column.id);
+        return {
+          claim: column.id,
+          chips: chipsOf(stances),
+          label: `${source.citekey} × ${column.title}: ${evidenceLinksText(stances)}`,
+        };
+      }),
     }));
 
   return {
@@ -177,21 +197,97 @@ export function matrixModel(
 }
 
 /**
- * Turn one cell's weight positions per stance into chips, in the fixed stance order.
+ * Turn one cell's evidence links per stance into chips, in the fixed stance order.
  *
- * @param stances - Weight positions per stance; undefined for an empty cell.
+ * @param stances - Evidence link weights per stance; undefined for an empty cell.
  * @returns The chips.
  */
-function chipsOf(stances: Map<Stance, number[]> | undefined): MatrixChip[] {
+function chipsOf(stances: Map<Stance, EvidenceLinkWeight[]> | undefined): MatrixChip[] {
   if (!stances) return [];
   return STANCES.flatMap((stance) => {
-    const positions = stances.get(stance);
-    if (!positions) return [];
-    const [only] = positions;
-    return positions.length === 1 && only !== undefined
-      ? [{ stance, count: 1, weight: only }]
-      : [{ stance, count: positions.length }];
+    const links = stances.get(stance);
+    if (!links) return [];
+    const [only] = links;
+    return links.length === 1 && only !== undefined
+      ? [{ stance, count: 1, weight: only.position }]
+      : [{ stance, count: links.length }];
   });
+}
+
+/**
+ * The part of a cell's label after the colon: each evidence link's stance and weight as written.
+ *
+ * @param stances - Evidence link weights per stance; undefined for an empty cell.
+ * @returns For example "supports, strong; contradicts, moderate", or "no evidence".
+ */
+function evidenceLinksText(stances: Map<Stance, EvidenceLinkWeight[]> | undefined): string {
+  const parts = STANCES.flatMap((stance) =>
+    (stances?.get(stance) ?? []).map((link) => `${stance}, ${link.written}`),
+  );
+  return parts.length === 0 ? "no evidence" : parts.join("; ");
+}
+
+/** A direction an arrow key moves the matrix selection. */
+export type MatrixDirection = "up" | "down" | "left" | "right";
+
+/** A matrix cell, named by its source row and claim column. */
+export interface MatrixCellRef {
+  /** The cell's source note. */
+  source: NoteId;
+  /** The cell's claim note. */
+  claim: NoteId;
+}
+
+/** The row and column offsets of one step in each direction. */
+const OFFSETS: Record<MatrixDirection, readonly [number, number]> = {
+  up: [-1, 0],
+  down: [1, 0],
+  left: [0, -1],
+  right: [0, 1],
+};
+
+/**
+ * The cell an arrow key moves to from a cell of the matrix.
+ *
+ * @remarks
+ * Up and down change the source row, left and right the claim column. At an edge the cell
+ * stays where it is, so a host can always select the result.
+ *
+ * @param model - The matrix the cell is in.
+ * @param at - The cell to move from.
+ * @param direction - Which way to move.
+ * @returns The neighbouring cell, `at` itself at an edge, or undefined when `at` isn't in
+ *   the matrix (for example after its source or claim left the question).
+ *
+ * @example
+ * ```ts
+ * const next = matrixNeighbour(model, { source: "Sources/lee.md", claim: "Claims/A.md" }, "down");
+ * if (next) select(next.source, next.claim);
+ * ```
+ */
+export function matrixNeighbour(
+  model: MatrixModel,
+  at: MatrixCellRef,
+  direction: MatrixDirection,
+): MatrixCellRef | undefined {
+  const row = model.rows.findIndex((r) => r.id === at.source);
+  const column = model.columns.findIndex((c) => c.id === at.claim);
+  if (row < 0 || column < 0) return undefined;
+  const [dRow, dColumn] = OFFSETS[direction];
+  const source = model.rows[clamp(row + dRow, model.rows.length)]!.id;
+  const claim = model.columns[clamp(column + dColumn, model.columns.length)]!.id;
+  return { source, claim };
+}
+
+/**
+ * Keep an index inside `0` to `length - 1`.
+ *
+ * @param i - The index.
+ * @param length - The number of items; at least 1.
+ * @returns The clamped index.
+ */
+function clamp(i: number, length: number): number {
+  return Math.min(Math.max(i, 0), length - 1);
 }
 
 /**

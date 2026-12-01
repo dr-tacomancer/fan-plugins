@@ -1,12 +1,13 @@
 <!--
   The evidence matrix's content (mockup 4): sources as rows, the question's claims as columns,
   and one stance chip per distinct stance in each cell. Selecting a cell shows its evidence links,
-  their findings and the arguments citing them in the detail pane. Plain data in, actions and
-  selections out; EvidenceMatrixView.ts owns the vault and the selection.
+  their findings and the arguments citing them in the detail pane. On a focused cell, arrow keys
+  select and focus the neighbouring cell and Enter opens its source note. Plain data in, actions
+  and selections out; EvidenceMatrixView.ts owns the vault and the selection.
 -->
 <script lang="ts">
-  import { STANCES } from "research-core";
-  import type { MatrixChip, NoteId, Stance, ViewAction } from "research-core";
+  import { matrixNeighbour, STANCES } from "research-core";
+  import type { MatrixChip, MatrixDirection, NoteId, Stance, ViewAction } from "research-core";
   import type { EvidenceMatrixModel } from "./EvidenceMatrixView";
 
   /** The component's props. */
@@ -23,6 +24,8 @@
   let detail = $derived(shown?.detail ?? null);
   /** True until the research index has loaded the vault. */
   let loading = $state(true);
+  /** The grid's table, to find the cell button an arrow key moves focus to. */
+  let grid = $state<HTMLTableElement | null>(null);
 
   /** Replace what the matrix shows; null says the question no longer exists. */
   export function setModel(next: EvidenceMatrixModel | null): void {
@@ -61,6 +64,43 @@
     return detail?.source.id === source && detail.claim.id === claim;
   }
 
+  /** The direction each arrow key moves the selection. */
+  const ARROWS: Partial<Record<string, MatrixDirection>> = {
+    ArrowUp: "up",
+    ArrowDown: "down",
+    ArrowLeft: "left",
+    ArrowRight: "right",
+  };
+
+  /**
+   * Keyboard handling on a cell button: an arrow selects and focuses the neighbouring cell
+   * (staying put at an edge); Enter opens the source note. Space keeps the button's own
+   * behaviour, selecting the cell.
+   */
+  function onCellKeydown(event: KeyboardEvent, source: NoteId, claim: NoteId): void {
+    // Leave modified keys to Obsidian and screen readers (e.g. VoiceOver's Ctrl+Opt+arrows).
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "Enter") {
+      // Stop the button's own Enter click, which would select instead of open.
+      event.preventDefault();
+      open(source);
+      return;
+    }
+    const direction = ARROWS[event.key];
+    if (!direction || !model) return;
+    event.preventDefault();
+    const next = matrixNeighbour(model, { source, claim }, direction);
+    if (!next) return;
+    onSelect?.(next.source, next.claim);
+    const buttons = grid?.querySelectorAll<HTMLButtonElement>(".fan-matrix-cell-button") ?? [];
+    for (const button of buttons) {
+      if (button.dataset.source === next.source && button.dataset.claim === next.claim) {
+        button.focus();
+        break;
+      }
+    }
+  }
+
   /** Open a note by id. */
   function open(note: NoteId): void {
     onAction({ kind: "open-note", note });
@@ -86,7 +126,7 @@
       <p class="fan-dash-empty">No claims serve this question yet.</p>
     {:else}
       <div class="fan-matrix-scroll">
-        <table class="fan-matrix-grid">
+        <table class="fan-matrix-grid" bind:this={grid}>
           <thead>
             <tr>
               <th class="fan-matrix-source">Source</th>
@@ -125,7 +165,11 @@
                     <button
                       class="fan-matrix-cell-button"
                       aria-pressed={isSelected(row.id, cell.claim)}
+                      aria-label={cell.label}
+                      data-source={row.id}
+                      data-claim={cell.claim}
                       onclick={() => onSelect?.(row.id, cell.claim)}
+                      onkeydown={(event) => onCellKeydown(event, row.id, cell.claim)}
                     >
                       {#each cell.chips as chip (chip.stance)}
                         <span
