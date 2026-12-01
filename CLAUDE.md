@@ -105,3 +105,19 @@ note's `fan` text and change events. Core edits and diagnostics are offsets into
 - `fan-core` is text-in, data-out with no runtime dependencies; TM examples become its test fixtures
   and are the spec.
 - UI uses Obsidian CSS variables only; desktop-only for v1.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on `dr-tacomancer/fan-plugins`, managed with the `gh` CLI.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
+`wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
