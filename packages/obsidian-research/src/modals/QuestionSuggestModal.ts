@@ -1,6 +1,6 @@
 /**
- * A fuzzy picker over the vault's research questions, for "Open research dashboard" when the
- * active note isn't a question.
+ * A fuzzy picker over the vault's research questions, for "Open research dashboard" and "Open
+ * evidence matrix" when the active note doesn't settle which question to open.
  */
 import { FuzzySuggestModal, type App } from "obsidian";
 import type { NoteId, ResearchIndex } from "research-core";
@@ -13,11 +13,13 @@ export class QuestionSuggestModal extends FuzzySuggestModal<NoteId> {
    * @param app - The Obsidian app.
    * @param index - The research index whose questions are offered.
    * @param onChoose - Called with the chosen question's id.
+   * @param only - The questions to offer, by id; every question when omitted.
    */
   constructor(
     app: App,
     private readonly index: ResearchIndex,
     private readonly onChoose: (id: NoteId) => void,
+    private readonly only?: readonly NoteId[],
   ) {
     super(app);
     this.setPlaceholder("Research question…");
@@ -26,10 +28,10 @@ export class QuestionSuggestModal extends FuzzySuggestModal<NoteId> {
   /**
    * The questions offered.
    *
-   * @returns Their ids, ordered by id.
+   * @returns Their ids: the `only` list as given, else every question ordered by id.
    */
   getItems(): NoteId[] {
-    return this.index.questions().map((q) => q.id);
+    return this.only ? [...this.only] : this.index.questions().map((q) => q.id);
   }
 
   /**

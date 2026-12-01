@@ -11,7 +11,7 @@
  * the evidence matrix view and its command (M6) (`docs/implementation-plan.md` §5.1).
  */
 import { debounce, editorInfoField, Plugin } from "obsidian";
-import type { NoteId, ResearchIndex } from "research-core";
+import { questionsForNote, type NoteId, type ResearchIndex } from "research-core";
 import { developPremise, registerArgumentCommands } from "./argumentCommands";
 import { registerResearchCommands } from "./commands";
 import { renderFanBlock } from "./fan/codeBlock";
@@ -187,11 +187,27 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
   }
 
   /**
-   * Open the evidence matrix of the active note when it is a research question; otherwise ask
-   * which question to open.
+   * Open the evidence matrix of the question the active note belongs to; ask which question when
+   * it belongs to several (offering only those) or to none (offering every question).
+   *
+   * @remarks
+   * `questionsForNote` decides what a question, claim, argument or source note belongs to.
    */
   pickEvidenceMatrix(): void {
-    this.pickQuestion((id) => void this.openEvidenceMatrix(id));
+    const open = (id: NoteId): void => void this.openEvidenceMatrix(id);
+    const active = this.app.workspace.getActiveFile();
+    const candidates = active ? questionsForNote(this.index, active.path) : [];
+    const [only] = candidates;
+    if (candidates.length === 1 && only !== undefined) {
+      open(only);
+      return;
+    }
+    new QuestionSuggestModal(
+      this.app,
+      this.index,
+      open,
+      candidates.length > 1 ? candidates : undefined,
+    ).open();
   }
 
   /**

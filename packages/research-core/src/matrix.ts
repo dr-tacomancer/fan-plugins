@@ -6,6 +6,7 @@
  * @remarks
  * Like the dashboard and tracker models in `views.ts`, it turns the index's lookups into what a
  * view shows, so every host draws the same grid. It refers to notes by id only.
+ * `questionsForNote` picks which question's matrix a command opens from the active note.
  */
 import { balanceOf } from "./analysis";
 import { compare } from "./compare";
@@ -205,4 +206,55 @@ function compareSources(a: Source, b: Source): number {
   const year = (a.year ?? Infinity) - (b.year ?? Infinity);
   if (year !== 0 && !Number.isNaN(year)) return year;
   return compare(a.citekey, b.citekey) || compare(a.id, b.id);
+}
+
+/**
+ * The research questions whose evidence matrix fits a note, for `Open evidence matrix`.
+ *
+ * @remarks
+ * A question gives itself; a claim gives the questions it serves; an argument gives the
+ * questions of its root's claim; a source gives the questions of the claims its evidence links
+ * reach. Only links the index accepted count, so broken links and a duplicate finding's evidence
+ * links are ignored. A host opens the matrix directly for exactly one question, asks which one
+ * for several, and offers every question for none.
+ *
+ * @param index - The research index.
+ * @param noteId - The active note's id; any id, research note or not.
+ * @returns The questions' ids, sorted by id with no repeats; empty for an unattached argument,
+ *   a source whose links reach no question, an unrelated note or an unknown id.
+ *
+ * @example
+ * const candidates = questionsForNote(index, "Claims/Sparse attention.md");
+ * if (candidates.length === 1) openMatrix(candidates[0]);
+ */
+export function questionsForNote(index: ResearchIndex, noteId: NoteId): NoteId[] {
+  const note = index.note(noteId);
+  if (!note) return [];
+  let claims: NoteId[];
+  switch (note.kind) {
+    case "research-question":
+      return [note.id];
+    case "claim":
+      claims = [note.id];
+      break;
+    case "argument": {
+      const root = index.rootOf(note.id);
+      const claim = root === undefined ? undefined : index.claimOf(root);
+      claims = claim === undefined ? [] : [claim];
+      break;
+    }
+    case "source":
+      claims = index
+        .claims()
+        .filter((c) => index.evidenceFor(c.id).some((e) => e.source.id === note.id))
+        .map((c) => c.id);
+      break;
+  }
+  if (claims.length === 0) return [];
+  const wanted = new Set(claims);
+  // claimsOf holds each resolved `questions` link once, so this needs no link resolution here.
+  return index
+    .questions()
+    .filter((q) => index.claimsOf(q.id).some((c) => wanted.has(c.id)))
+    .map((q) => q.id);
 }
