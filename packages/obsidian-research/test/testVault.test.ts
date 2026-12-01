@@ -63,25 +63,33 @@ describe("test-vault sample data", () => {
     expect(index.claimsOf(question!.id)).toHaveLength(3);
   });
 
-  it("has six sources, one of them an evaluation", () => {
-    expect(index.sources().map((s) => s.sourceType)).toEqual([
-      "preprint",
-      "evaluation",
-      "blog",
-      "paper",
-      "paper",
-      "preprint",
+  it("has ten sources, two of them evaluations", () => {
+    expect(index.sources().map((s) => [s.citekey, s.sourceType])).toEqual([
+      ["brandt2020", "paper"],
+      ["chen2024", "preprint"],
+      ["eval-compute-2021", "evaluation"],
+      ["eval-recall-64k", "evaluation"],
+      ["kim-blog", "blog"],
+      ["lee2025", "paper"],
+      ["okafor2021", "preprint"],
+      ["park2023", "paper"],
+      ["wu2026", "preprint"],
+      ["zhao2019", "paper"],
     ]);
   });
 
   it("links evidence of every stance to the recall claim", () => {
     const recall = byName.get("Sparse attention preserves long-range recall")!;
     expect(index.evidenceFor(recall).map((e) => [e.source.citekey, e.link.stance])).toEqual([
+      ["brandt2020", "supports"],
       ["chen2024", "qualifies"],
       ["eval-recall-64k", "contradicts"],
       ["kim-blog", "related"],
       ["lee2025", "contradicts"],
+      ["okafor2021", "supports"],
+      ["okafor2021", "qualifies"],
       ["park2023", "supports"],
+      ["zhao2019", "supports"],
     ]);
   });
 
@@ -93,35 +101,40 @@ describe("test-vault sample data", () => {
 
   it("gives the question a dashboard with balances, thin evidence and an evaluation disagreement", () => {
     const model = dashboardModel(index, index.questions()[0]!.id, { currentYear: 2026 })!;
-    expect(model.stats).toBe("6 sources · 10 findings · 1 evaluation");
+    expect(model.stats).toBe("10 sources · 16 findings · 2 evaluations");
     expect(model.claims.map((c) => [c.title, c.supporting, c.contradicting, c.assessment])).toEqual(
       [
-        ["Sparse attention halves compute at 64k tokens", 4, 1, "accepted"],
+        ["Sparse attention halves compute at 64k tokens", 9, 1, "accepted"],
         ["Sparse attention is unsuitable beyond 32k tokens", 7, 0, "doubted"],
-        ["Sparse attention preserves long-range recall", 2, 5, "unassessed"],
+        ["Sparse attention preserves long-range recall", 8, 5, "unassessed"],
       ],
     );
     expect(model.directions.map((d) => d.text)).toEqual([
       "Open defeater {D1} in “C1 – sparse attention unsuitable”: Retrofitted <sparse attention> with retraining preserves recall",
       "Bare premise {P2} in “C1 – sparse attention unsuitable”: Compute savings do not offset the accuracy loss for retrieval",
       "“Sparse attention is unsuitable beyond 32k tokens” rests on 2 sources",
-      "eval-recall-64k disagrees with 1 published finding on “Sparse attention preserves long-range recall”",
+      "eval-compute-2021 disagrees with 1 published finding on “Sparse attention halves compute at 64k tokens”",
+      "eval-recall-64k disagrees with 4 published findings on “Sparse attention preserves long-range recall”",
     ]);
   });
 
   it("builds the question's evidence matrix: sources by year, the evaluation last", () => {
     const model = matrixModel(index, index.questions()[0]!.id)!;
     expect(model.columns.map((c) => [c.title, c.supporting, c.contradicting])).toEqual([
-      ["Sparse attention halves compute at 64k tokens", 4, 1],
+      ["Sparse attention halves compute at 64k tokens", 9, 1],
       ["Sparse attention is unsuitable beyond 32k tokens", 7, 0],
-      ["Sparse attention preserves long-range recall", 2, 5],
+      ["Sparse attention preserves long-range recall", 8, 5],
     ]);
     expect(model.rows.map((r) => [r.citekey, r.quality, r.evaluation])).toEqual([
+      ["zhao2019", "medium", false],
+      ["brandt2020", "high", false],
+      ["okafor2021", "medium", false],
       ["park2023", "high", false],
       ["chen2024", "medium", false],
       ["lee2025", "high", false],
       ["wu2026", "—", false],
       ["kim-blog", "low", false],
+      ["eval-compute-2021", "—", true],
       ["eval-recall-64k", "—", true],
     ]);
     const wu = model.rows.find((r) => r.citekey === "wu2026")!;
@@ -162,6 +175,14 @@ describe("test-vault sample data", () => {
       expect(timeline.caption.links, column.title).toBe(dots);
       expect(timeline.years.at(-1)?.year, column.title).toBeGreaterThanOrEqual(2026);
     }
+    const captions = model.columns.map(
+      (c) => timelineModel(index, c.id, { currentYear: 2026 })!.caption.text,
+    );
+    expect(captions).toEqual([
+      "5 links · 2020–2026 · first contradicting link 2026",
+      "4 links · 2023–2026",
+      "8 links · 2019–2026 · first contradicting link 2025",
+    ]);
   });
 
   it("lists the question and the unattached argument in the tracker", () => {
