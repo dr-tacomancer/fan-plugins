@@ -56,7 +56,15 @@
           <span class="fan-chip">{model.question.status}</span>
         {/if}
       </h2>
-      <div class="fan-dash-stats">{model.stats}</div>
+      <div class="fan-dash-stats">
+        {model.stats}
+        <button
+          class="fan-dash-matrix"
+          onclick={() => onAction({ kind: "open-evidence-matrix", question: model!.question.id })}
+        >
+          Matrix
+        </button>
+      </div>
     </header>
 
     <div class="fan-dash-cards">

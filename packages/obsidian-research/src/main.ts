@@ -7,8 +7,8 @@
  * (M3): settings, the research index and the note and evidence commands. Registers the research
  * dashboard and the tracker panel with their commands and ribbon icon (M4). Registers the
  * argument builder commands, the argument tree view and the review panel, and gives the editor,
- * the reading view and the FAN panel what the index knows about argument notes (M5)
- * (`docs/implementation-plan.md` §5.1).
+ * the reading view and the FAN panel what the index knows about argument notes (M5). Registers
+ * the evidence matrix view and its command (M6) (`docs/implementation-plan.md` §5.1).
  */
 import { debounce, editorInfoField, Plugin } from "obsidian";
 import type { NoteId, ResearchIndex } from "research-core";
@@ -24,9 +24,14 @@ import { ResearchSettingTab, withDefaults, type ResearchSettings } from "./setti
 import { openNote, type ResearchHost } from "./views/actions";
 import { ARGUMENT_TREE_VIEW, ArgumentTreeView } from "./views/ArgumentTreeView";
 import { DASHBOARD_VIEW, DashboardView } from "./views/DashboardView";
+import { EVIDENCE_MATRIX_VIEW, EvidenceMatrixView } from "./views/EvidenceMatrixView";
+import { QuestionView } from "./views/QuestionView";
 import { FAN_PANEL_VIEW, FanPanel } from "./views/sidebar/FanPanel";
 import { REVIEW_PANEL_VIEW, ReviewPanel } from "./views/sidebar/ReviewPanel";
 import { TRACKER_VIEW, TrackerPanel } from "./views/sidebar/TrackerPanel";
+
+/** The view types that show one research question ({@link QuestionView} subclasses). */
+const QUESTION_VIEWS = [DASHBOARD_VIEW, EVIDENCE_MATRIX_VIEW] as const;
 
 /** The research plugin. Owns everything it registers, so Obsidian unloads it all on disable. */
 export default class ResearchPlugin extends Plugin implements ResearchHost {
@@ -123,6 +128,13 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
       callback: () => void this.openTracker(),
     });
     this.addRibbonIcon("layout-dashboard", "Open research dashboard", () => this.pickDashboard());
+
+    this.registerView(EVIDENCE_MATRIX_VIEW, (leaf) => new EvidenceMatrixView(leaf, this));
+    this.addCommand({
+      id: "open-evidence-matrix",
+      name: "Open evidence matrix",
+      callback: () => this.pickEvidenceMatrix(),
+    });
     // Place the tracker in the right sidebar once; afterwards the saved layout keeps it where
     // the user put it, and a user who closed it isn't overruled at the next start.
     this.app.workspace.onLayoutReady(() => {
@@ -137,7 +149,7 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
 
   /**
    * Save the settings, re-read every note when the weight scale changed, and refresh open
-   * dashboards (the research-direction thresholds may have changed).
+   * dashboards (the research-direction thresholds may have changed) and evidence matrices.
    *
    * @returns A promise that resolves once the settings are saved.
    */
@@ -149,8 +161,10 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
       this.reloadIndexSoon();
     }
     // The direction thresholds may have changed; an index reload refreshes the views anyway.
-    for (const leaf of this.app.workspace.getLeavesOfType(DASHBOARD_VIEW)) {
-      if (leaf.view instanceof DashboardView) leaf.view.refresh();
+    for (const type of QUESTION_VIEWS) {
+      for (const leaf of this.app.workspace.getLeavesOfType(type)) {
+        if (leaf.view instanceof QuestionView) leaf.view.refresh();
+      }
     }
   }
 
@@ -159,12 +173,7 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
    * question to open.
    */
   pickDashboard(): void {
-    const active = this.app.workspace.getActiveFile();
-    if (active && this.index.note(active.path)?.kind === "research-question") {
-      void this.openDashboard(active.path);
-      return;
-    }
-    new QuestionSuggestModal(this.app, this.index, (id) => void this.openDashboard(id)).open();
+    this.pickQuestion((id) => void this.openDashboard(id));
   }
 
   /**
@@ -173,18 +182,57 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
    * @param questionId - The question's vault path.
    * @returns A promise that resolves once the tab is shown.
    */
-  async openDashboard(questionId: NoteId): Promise<void> {
+  openDashboard(questionId: NoteId): Promise<void> {
+    return this.openQuestionView(DASHBOARD_VIEW, questionId);
+  }
+
+  /**
+   * Open the evidence matrix of the active note when it is a research question; otherwise ask
+   * which question to open.
+   */
+  pickEvidenceMatrix(): void {
+    this.pickQuestion((id) => void this.openEvidenceMatrix(id));
+  }
+
+  /**
+   * Reveal the evidence matrix tab of a question, opening a new tab when none shows it.
+   *
+   * @param questionId - The question's vault path.
+   * @returns A promise that resolves once the tab is shown.
+   */
+  openEvidenceMatrix(questionId: NoteId): Promise<void> {
+    return this.openQuestionView(EVIDENCE_MATRIX_VIEW, questionId);
+  }
+
+  /**
+   * Use the active note when it is a research question; otherwise ask which question to use.
+   *
+   * @param open - Called with the question's vault path.
+   */
+  private pickQuestion(open: (questionId: NoteId) => void): void {
+    const active = this.app.workspace.getActiveFile();
+    if (active && this.index.note(active.path)?.kind === "research-question") {
+      open(active.path);
+      return;
+    }
+    new QuestionSuggestModal(this.app, this.index, open).open();
+  }
+
+  /**
+   * Reveal the tab of a question view showing a question, opening a new tab when none does.
+   *
+   * @param type - The view type, one of {@link QUESTION_VIEWS}.
+   * @param questionId - The question's vault path.
+   * @returns A promise that resolves once the tab is shown.
+   */
+  private async openQuestionView(type: string, questionId: NoteId): Promise<void> {
     const { workspace } = this.app;
     const existing = workspace
-      .getLeavesOfType(DASHBOARD_VIEW)
-      .find((l) => l.view instanceof DashboardView && l.view.questionId() === questionId);
+      .getLeavesOfType(type)
+      .find((l) => l.view instanceof QuestionView && l.view.questionId() === questionId);
     const leaf = existing ?? workspace.getLeaf("tab");
     if (!existing) {
-      await leaf.setViewState({
-        type: DASHBOARD_VIEW,
-        active: true,
-        state: { question: questionId },
-      });
+      await leaf.setViewState({ type, active: true, state: { question: questionId } });
     }
     await workspace.revealLeaf(leaf);
   }

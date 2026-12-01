@@ -8,8 +8,8 @@
  * `linkEvidence` make and record findings and evidence links; `ResearchIndex` links questions,
  * claims, evidence and arguments and derives evidence balances, research directions and
  * question summaries, and holds argument notes' FAN to build cross-note argument trees and check
- * them against the vault; `dashboardModel`, `trackerModel`, `argumentTreeModel`, `reviewModel`
- * and `findingsBuilderModel` turn those into the rows and wording a host's views show;
+ * them against the vault; `dashboardModel`, `trackerModel`, `matrixModel`, `argumentTreeModel`,
+ * `reviewModel` and `findingsBuilderModel` turn those into the rows and wording a host's views show;
  * `exportArgument` joins a compound argument into one FAN document; the `…Draft` functions
  * describe new argument notes; `fillPlaceholders` fills note templates. A host supplies the
  * properties, FAN text, link resolution and change events. See `docs/implementation-plan.md` §4.5.
@@ -92,3 +92,12 @@ export {
   type TrackerOptions,
   type ViewAction,
 } from "./views";
+export {
+  matrixModel,
+  type MatrixCell,
+  type MatrixChip,
+  type MatrixColumn,
+  type MatrixModel,
+  type MatrixOptions,
+  type MatrixRow,
+} from "./matrix";
