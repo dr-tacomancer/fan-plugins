@@ -576,7 +576,9 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   overflow-x: auto;
 }
 
+/* Fill the pane when the claims fit; past that, the column minimums push it into a scroll. */
 .fan-matrix-grid {
+  width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   font-size: var(--font-ui-small);
@@ -594,22 +596,50 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   position: sticky;
   left: 0;
   z-index: 1;
+  /* As narrow as its citekeys allow, so the spare width goes to the claims. */
+  width: 1%;
   min-width: 9em;
+  white-space: nowrap;
   background-color: var(--background-primary);
   border-right: 1px solid var(--background-modifier-border);
 }
 
 .fan-matrix-claim {
-  min-width: 8em;
-  max-width: 12em;
+  min-width: 10em;
   font-weight: var(--font-normal);
 }
 
-.fan-matrix-claim-title {
-  display: block;
+/*
+ * Links drawn as plain text. Two classes outrank Obsidian's `button:not(.clickable-icon)`, which
+ * would otherwise give each link a button background and a flex layout that defeats truncation.
+ */
+.fan-matrix .fan-matrix-link {
+  display: inline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font: inherit;
+  font-weight: var(--font-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fan-matrix .fan-matrix-link:hover,
+.fan-matrix .fan-matrix-link:focus-visible {
+  color: var(--text-accent);
+  text-decoration: underline;
+}
+
+/* Two lines read better than one for claim-length titles; the full title is on hover. */
+.fan-matrix .fan-matrix-claim-title {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }
 
 .fan-matrix-supports-text {

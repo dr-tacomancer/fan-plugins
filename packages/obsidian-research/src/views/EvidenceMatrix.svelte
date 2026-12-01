@@ -60,7 +60,7 @@
   <div class="fan-matrix">
     <header class="fan-matrix-header">
       <h2 class="fan-dash-title">
-        <button class="fan-dash-link" onclick={() => open(model!.question.id)}>
+        <button class="fan-matrix-link" onclick={() => open(model!.question.id)}>
           {model.question.title}
         </button>
       </h2>
@@ -82,7 +82,7 @@
               {#each model.columns as column (column.id)}
                 <th class="fan-matrix-claim">
                   <button
-                    class="fan-dash-link fan-matrix-claim-title"
+                    class="fan-matrix-link fan-matrix-claim-title"
                     title={column.title}
                     onclick={() => open(column.id)}
                   >
@@ -104,7 +104,7 @@
             {#each model.rows as row (row.id)}
               <tr class:fan-matrix-evaluation={row.evaluation}>
                 <th class="fan-matrix-source" scope="row">
-                  <button class="fan-dash-link" onclick={() => open(row.id)}>
+                  <button class="fan-matrix-link" onclick={() => open(row.id)}>
                     {row.citekey}
                   </button>
                   <div class="fan-dash-detail">{row.quality}</div>
