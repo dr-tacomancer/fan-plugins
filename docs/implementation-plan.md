@@ -322,6 +322,11 @@ evidence:
   (justified or required).
 - Findings are added by typing or pasting them into the modal. The plugin doesn't import PDF or
   reader annotations (§8).
+- The modal also has an **edit mode**, opened from the evidence matrix (§5.2) on one link. It
+  shows the finding and the claim read-only and changes only the stance, weight and note; to move a
+  link, remove it and add a new one. "Remove link" asks for confirmation and deletes that one
+  `evidence` entry, leaving the finding in place. Both edits are `research-core` operations on the
+  properties object (`updateEvidenceLink`, `removeEvidenceLink`).
 
 ### 4.4 Linking FAN premises to findings
 
@@ -471,7 +476,7 @@ so tabs survive a restart.
 | --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
 | Dashboard       | command, ribbon, question note header     | claim balance next to each claim's assessment, argument summaries, research directions |
 | Argument tree   | argument note action, dashboard link      | compound tree with premise/defeater status                                             |
-| Evidence matrix | dashboard, command                        | sources × claims, timeline; selecting a cell updates the sidebar                       |
+| Evidence matrix | dashboard, command                        | sources × claims, a detail pane for the selected cell, and one claim's timeline        |
 | Tracker panel   | right sidebar                             | questions list, recently linked findings, unattached arguments                         |
 | FAN panel       | right sidebar, follows the active note    | diagnostics with quick fixes, findings builder                                         |
 | Review panel    | right sidebar, when an argument is active | Rules A–D checklist, form verdict (written to `fan-verdict`)                           |
@@ -555,8 +560,10 @@ Each milestone is a shippable increment with a clear finish line.
 | M3  | Notes + evidence              | `research-core` package; note types, built-in templates, findings + Link-evidence modal, ResearchIndex, `.base` files for questions, claims and sources |
 | M4  | Dashboard + tracker           | mockup 1 working against `test-vault`                                                                                                                   |
 | M5  | Arguments                     | builder, finding labels, `FAN-link` and unknown-finding diagnostics, graph status, export, argument tree + review panel (mockups 2–3)                   |
-| M6  | Matrix + timeline             | mockup 4                                                                                                                                                |
+| M6  | Matrix + timeline             | mockup 4: evidence matrix view with cell detail and timeline, `Open evidence matrix` command, dashboard button, Link-evidence modal edit mode           |
 | M7  | Polish                        | DOI/arXiv metadata import, export of question briefs, settings, docs, first release                                                                     |
+
+M0–M6 are done; M7 is next.
 
 M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
 After M6, a short spike checks whether a custom Bases view would be a better home for the evidence

@@ -5,7 +5,7 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: milestone M5 (arguments) done.** An npm-workspaces monorepo
+**Current state: milestone M6 (evidence matrix + timeline) done.** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
 Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
 `test/fixtures/`, plus host-neutral presentation helpers: tokens, render model, summary, quick
@@ -13,12 +13,14 @@ fixes, `FAN-atomic` counting, builder edits), `packages/research-core` (the host
 model, depending only on `fan-core`: note properties and argument notes' FAN → typed model,
 finding ids, evidence edits, `ResearchIndex`, cross-note argument trees and their `FAN-link` and
 finding checks, evidence balance and research directions, export, new-note drafts, and the
-dashboard, tracker, argument tree, review and findings-builder display models),
+dashboard, tracker, argument tree, review, findings-builder, evidence matrix, cell detail and
+timeline display models, and which question a note's matrix opens on),
 `packages/obsidian-research` (the plugin, plugin id `fan-research`: reading-view renderer,
 CodeMirror 6 highlighting and lint, the FAN panel in Svelte 5, settings, the research index
 wiring, the New question/claim/source, Link evidence and Create Bases files commands, the
 research dashboard and the tracker panel, the argument builder commands, the argument tree view
-and the review panel) and `test-vault/`.
+and the review panel, the evidence matrix view with its timeline and the `Open evidence matrix`
+command, and the Link-evidence modal's edit mode for changing or removing a link) and `test-vault/`.
 
 Keep anything that doesn't need Obsidian out of the plugin, so a second host (for example a
 Logseq plugin) can reuse it: FAN language code in `fan-core`, the research model (types, property
@@ -103,3 +105,19 @@ note's `fan` text and change events. Core edits and diagnostics are offsets into
 - `fan-core` is text-in, data-out with no runtime dependencies; TM examples become its test fixtures
   and are the spec.
 - UI uses Obsidian CSS variables only; desktop-only for v1.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on `dr-tacomancer/fan-plugins`, managed with the `gh` CLI.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
+`wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

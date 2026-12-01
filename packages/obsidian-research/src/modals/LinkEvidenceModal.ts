@@ -2,8 +2,9 @@
  * The Link-evidence modal (mockup 5, `docs/implementation-plan.md` §4.3): record a finding of a
  * source, or pick an existing one, and link it to a claim with a stance, weight and note. In edit
  * mode it changes an existing link's stance, weight and note, showing its finding and claim
- * read-only (moving a link means removing it and adding a new one). The evidence matrix opens it
- * in add mode with an empty cell's claim already chosen.
+ * read-only (moving a link means removing it and adding a new one), and can hand off to removing
+ * the evidence link. The evidence matrix opens it in add mode with an empty cell's claim already
+ * chosen.
  *
  * @remarks
  * Writes the source's frontmatter in one `processFrontMatter` call, so a failure (such as an
@@ -56,6 +57,11 @@ export interface EditedLink {
   weight: string;
   /** The link's current note; undefined when it has none. */
   note?: string;
+  /**
+   * Called after the modal closes when the user chooses "Remove link"; it should ask for
+   * confirmation before removing. Undefined hides the button.
+   */
+  onRemove?: () => void;
 }
 
 /** The Link-evidence modal for one source note, adding a new link or editing an existing one. */
@@ -145,7 +151,17 @@ export class LinkEvidenceModal extends Modal {
       .setName("Note")
       .addText((t) => t.setValue(this.note).onChange((v) => (this.note = v)));
 
-    new Setting(el)
+    const buttons = new Setting(el);
+    const onRemove = this.edited?.onRemove;
+    if (onRemove) {
+      buttons.addButton((b) =>
+        b.setButtonText("Remove link").onClick(() => {
+          this.close();
+          onRemove();
+        }),
+      );
+    }
+    buttons
       .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
       .addButton((b) => {
         this.submitButton = b
