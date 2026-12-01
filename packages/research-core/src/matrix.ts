@@ -6,11 +6,12 @@
  * @remarks
  * Like the dashboard and tracker models in `views.ts`, it turns the index's lookups into what a
  * view shows, so every host draws the same grid. It refers to notes by id only.
- * `questionsForNote` picks which question's matrix a command opens from the active note.
+ * `cellDetailModel` describes the evidence behind one selected cell. `questionsForNote` picks
+ * which question's matrix a command opens from the active note.
  */
 import { balanceOf } from "./analysis";
 import { compare } from "./compare";
-import type { ResearchIndex } from "./ResearchIndex";
+import type { CitingArgument, ResearchIndex } from "./ResearchIndex";
 import {
   DEFAULT_WEIGHTS,
   isEvaluation,
@@ -19,6 +20,7 @@ import {
   type Source,
   type Stance,
 } from "./types";
+import type { ActionButton } from "./views";
 
 /** Options for {@link matrixModel}. */
 export interface MatrixOptions {
@@ -206,6 +208,137 @@ function compareSources(a: Source, b: Source): number {
   const year = (a.year ?? Infinity) - (b.year ?? Infinity);
   if (year !== 0 && !Number.isNaN(year)) return year;
   return compare(a.citekey, b.citekey) || compare(a.id, b.id);
+}
+
+/** An argument note that cites a finding, for the cell detail. */
+export interface CellCitingArgument extends CitingArgument {
+  /** The argument note's title. */
+  title: string;
+  /**
+   * The words shown before the title, saying how the argument uses the finding, e.g.
+   * "Premise of P1 in" or "Defeater in".
+   */
+  prefix: string;
+}
+
+/** One evidence link of a selected cell, with its finding. */
+export interface CellEvidenceLink {
+  /** How the finding bears on the claim. */
+  stance: Stance;
+  /** The weight as written. */
+  weight: string;
+  /** The weight's 1-based position in the scale; 0 when the scale doesn't hold it. */
+  weightPosition: number;
+  /** The link's note; undefined when it has none. */
+  note?: string;
+  /** The finding the link cites. */
+  finding: {
+    /** Its id. */
+    id: string;
+    /** Its text. */
+    text: string;
+    /** Where in the source it is reported; undefined when missing. */
+    locator?: string;
+  };
+  /** The argument notes that cite the finding, ordered by note id; empty when none does. */
+  citingArguments: CellCitingArgument[];
+}
+
+/** The evidence behind one source × claim cell of the matrix. */
+export interface CellDetailModel {
+  /** The cell's source. */
+  source: {
+    /** Its note. */
+    id: NoteId;
+    /** Its citekey. */
+    citekey: string;
+  };
+  /** The cell's claim. */
+  claim: {
+    /** Its note. */
+    id: NoteId;
+    /** Its title. */
+    title: string;
+  };
+  /** The source's evidence links to the claim, in written order; empty for an empty cell. */
+  evidenceLinks: CellEvidenceLink[];
+  /** The actions offered: "Open source note". */
+  actions: ActionButton[];
+}
+
+/**
+ * Describe the evidence behind one cell of a question's evidence matrix.
+ *
+ * @remarks
+ * A cell exists when the claim is one of the question's columns and the source one of its rows,
+ * that is, when the source has an evidence link to at least one of the question's claims. A host
+ * keeps a selection as source + claim and clears it when this returns undefined.
+ *
+ * @param index - The research index.
+ * @param questionId - The question note.
+ * @param sourceId - The cell's source note.
+ * @param claimId - The cell's claim note.
+ * @param options - The weight scale.
+ * @returns The detail, or undefined when the cell isn't in the question's matrix.
+ *
+ * @example
+ * ```ts
+ * const detail = cellDetailModel(index, "Research Questions/Q.md", "Sources/lee.md", "Claims/A.md");
+ * detail?.evidenceLinks.map((l) => l.finding.text);
+ * ```
+ */
+export function cellDetailModel(
+  index: ResearchIndex,
+  questionId: NoteId,
+  sourceId: NoteId,
+  claimId: NoteId,
+  options: MatrixOptions = {},
+): CellDetailModel | undefined {
+  if (index.note(questionId)?.kind !== "research-question") return undefined;
+  const claims = index.claimsOf(questionId);
+  if (!claims.some((c) => c.id === claimId)) return undefined;
+  const isRow = claims.some((c) => index.evidenceFor(c.id).some((e) => e.source.id === sourceId));
+  const source = index.note(sourceId);
+  if (!isRow || source?.kind !== "source") return undefined;
+  const weights = options.weights ?? DEFAULT_WEIGHTS;
+
+  const evidenceLinks = index
+    .evidenceFor(claimId)
+    .filter((e) => e.source.id === sourceId)
+    .map(({ link, finding }): CellEvidenceLink => {
+      const detail: CellEvidenceLink = {
+        stance: link.stance,
+        weight: link.weight,
+        weightPosition: weights.indexOf(link.weight) + 1,
+        finding: { id: finding.id, text: finding.text },
+        citingArguments: index.citingArguments(finding.id).map((c) => ({
+          ...c,
+          title: index.title(c.argument) ?? c.argument,
+          prefix: citingPrefix(c),
+        })),
+      };
+      if (link.note !== undefined) detail.note = link.note;
+      if (finding.locator !== undefined) detail.finding.locator = finding.locator;
+      return detail;
+    });
+
+  return {
+    source: { id: sourceId, citekey: source.citekey },
+    claim: { id: claimId, title: index.title(claimId) ?? claimId },
+    evidenceLinks,
+    actions: [{ label: "Open source note", action: { kind: "open-note", note: sourceId } }],
+  };
+}
+
+/**
+ * The words shown before a citing argument's title.
+ *
+ * @param citing - How the argument uses the finding.
+ * @returns For example "Premise of P1 in", or "Defeater in" when the conclusion has no label.
+ */
+function citingPrefix(citing: CitingArgument): string {
+  const role = citing.role === "premise" ? "Premise" : "Defeater";
+  return citing.conclusion === undefined ? `${role} in` : `${role} of ${citing.conclusion} in`;
 }
 
 /**

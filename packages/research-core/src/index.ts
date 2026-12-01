@@ -9,7 +9,7 @@
  * claims, evidence and arguments and derives evidence balances, research directions and
  * question summaries, and holds argument notes' FAN to build cross-note argument trees and check
  * them against the vault; `dashboardModel`, `trackerModel`, `matrixModel`, `argumentTreeModel`,
- * `reviewModel` and `findingsBuilderModel` turn those into the rows and wording a host's views show;
+ * `reviewModel`, `findingsBuilderModel` and `cellDetailModel` turn those into the rows and wording a host's views show;
  * `questionsForNote` picks the questions whose evidence matrix fits a note;
  * `exportArgument` joins a compound argument into one FAN document; the `…Draft` functions
  * describe new argument notes; `fillPlaceholders` fills note templates. A host supplies the
@@ -29,6 +29,7 @@ export {
 export {
   ResearchIndex,
   type EvidenceEntry,
+  type CitingArgument,
   type FindingEntry,
   type NoteInput,
   type QuestionSummary,
@@ -94,8 +95,12 @@ export {
   type ViewAction,
 } from "./views";
 export {
+  cellDetailModel,
   matrixModel,
   questionsForNote,
+  type CellCitingArgument,
+  type CellEvidenceLink,
+  type CellDetailModel,
   type MatrixCell,
   type MatrixChip,
   type MatrixColumn,

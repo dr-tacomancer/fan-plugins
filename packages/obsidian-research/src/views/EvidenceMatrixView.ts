@@ -1,24 +1,51 @@
 /**
  * The evidence matrix view (mockup 4): a tab showing one research question's sources against its
- * claims, with the stance and weight of each evidence link.
+ * claims, with the stance and weight of each evidence link, and the evidence behind a selected
+ * cell.
  *
  * @remarks
- * The rows, columns and chips come from `research-core`'s `matrixModel`; this view only feeds it
- * the weight scale. {@link QuestionView} keeps the question and re-renders.
+ * The rows, columns, chips and the cell detail come from `research-core`'s `matrixModel` and
+ * `cellDetailModel`; this view feeds them the weight scale and keeps the selected cell.
+ * {@link QuestionView} keeps the question and re-renders.
  */
-import { matrixModel, type MatrixModel, type NoteId } from "research-core";
+import { TFile } from "obsidian";
+import {
+  cellDetailModel,
+  matrixModel,
+  type CellDetailModel,
+  type MatrixModel,
+  type NoteId,
+} from "research-core";
 import EvidenceMatrixComponent from "./EvidenceMatrix.svelte";
 import { QuestionView } from "./QuestionView";
 
 /** The evidence matrix's view type. */
 export const EVIDENCE_MATRIX_VIEW = "fan-research-evidence-matrix";
 
+/** What the matrix component shows: the grid and the selected cell's detail. */
+export interface EvidenceMatrixModel {
+  /** The grid. */
+  matrix: MatrixModel;
+  /** The selected cell's evidence; null when no cell is selected. */
+  detail: CellDetailModel | null;
+}
+
+/** A selected cell, kept by its notes so it survives re-renders. */
+interface Selection {
+  /** The source note. */
+  source: NoteId;
+  /** The claim note. */
+  claim: NoteId;
+}
+
 /** A tab showing one research question's evidence matrix. */
-export class EvidenceMatrixView extends QuestionView<MatrixModel> {
+export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
   /** The Svelte component that draws the matrix. */
   protected readonly componentType = EvidenceMatrixComponent;
   /** The CSS class added to the view's content element. */
   protected readonly contentClass = "fan-matrix-view";
+  /** The selected cell; null when none is. */
+  private selection: Selection | null = null;
 
   /**
    * The registered view type.
@@ -38,6 +65,33 @@ export class EvidenceMatrixView extends QuestionView<MatrixModel> {
     return "grid-3x3";
   }
 
+  /** Mount the component, then follow renames of the selected cell's notes. */
+  override async onOpen(): Promise<void> {
+    await super.onOpen();
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => {
+        if (!(file instanceof TFile) || !this.selection) return;
+        // Only the ids change here; the index re-renders the view once it has the renamed note.
+        if (this.selection.source === oldPath) this.selection.source = file.path;
+        if (this.selection.claim === oldPath) this.selection.claim = file.path;
+      }),
+    );
+  }
+
+  /**
+   * The component's selection callback.
+   *
+   * @returns The `onSelect` prop.
+   */
+  protected override componentProps(): Record<string, unknown> {
+    return {
+      onSelect: (source: NoteId, claim: NoteId) => {
+        this.selection = { source, claim };
+        this.refresh();
+      },
+    };
+  }
+
   /**
    * The tab title for a question title.
    *
@@ -49,12 +103,21 @@ export class EvidenceMatrixView extends QuestionView<MatrixModel> {
   }
 
   /**
-   * Build the matrix with the configured weight scale.
+   * Build the matrix and the selected cell's detail with the configured weight scale, clearing
+   * the selection when its cell no longer exists.
    *
    * @param question - The question's vault path.
    * @returns The model, or undefined when the note isn't a research question.
    */
-  protected buildModel(question: NoteId): MatrixModel | undefined {
-    return matrixModel(this.host.index, question, { weights: this.host.settings.weights });
+  protected buildModel(question: NoteId): EvidenceMatrixModel | undefined {
+    const weights = this.host.settings.weights;
+    const matrix = matrixModel(this.host.index, question, { weights });
+    if (!matrix) return undefined;
+    const { selection } = this;
+    const detail = selection
+      ? cellDetailModel(this.host.index, question, selection.source, selection.claim, { weights })
+      : undefined;
+    if (!detail) this.selection = null;
+    return { matrix, detail: detail ?? null };
   }
 }
