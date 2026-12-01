@@ -3,8 +3,10 @@
   and one stance chip per distinct stance in each cell. Selecting a cell shows its evidence links,
   their findings and the arguments citing them in the detail pane, each with Edit and Remove
   buttons. On a focused cell, arrow keys select and focus the neighbouring cell and Enter opens
-  its source note. Plain data in, actions and selections out; EvidenceMatrixView.ts owns the
-  vault and the selection.
+  its source note. Below the grid, a timeline places one claim's evidence links at their sources'
+  years; clicking a dot selects its cell, and clicking a column's balance figures shows that
+  column's timeline. Plain data in, actions and selections out; EvidenceMatrixView.ts owns the
+  vault, the selection and the timeline's claim.
 -->
 <script lang="ts">
   import { matrixNeighbour, STANCES } from "research-core";
@@ -17,12 +19,15 @@
     onAction: (action: ViewAction) => void;
     /** Called when the user selects a cell; optional so the shared view props type fits. */
     onSelect?: (source: NoteId, claim: NoteId) => void;
+    /** Called when the user picks a column's timeline; optional for the same reason. */
+    onTimelineClaim?: (claim: NoteId) => void;
   }
 
-  let { onAction, onSelect }: Props = $props();
+  let { onAction, onSelect, onTimelineClaim }: Props = $props();
   let shown = $state<EvidenceMatrixModel | null>(null);
   let model = $derived(shown?.matrix ?? null);
   let detail = $derived(shown?.detail ?? null);
+  let timeline = $derived(shown?.timeline ?? null);
   /** True until the research index has loaded the vault. */
   let loading = $state(true);
   /** The grid's table, to find the cell button an arrow key moves focus to. */
@@ -132,7 +137,7 @@
             <tr>
               <th class="fan-matrix-source">Source</th>
               {#each model.columns as column (column.id)}
-                <th class="fan-matrix-claim">
+                <th class="fan-matrix-claim" class:is-timeline={timeline?.claim.id === column.id}>
                   <button
                     class="fan-matrix-link fan-matrix-claim-title"
                     title={column.title}
@@ -140,14 +145,17 @@
                   >
                     {column.title}
                   </button>
-                  <div
-                    class="fan-dash-detail"
-                    aria-label={`Supporting ${column.supporting}, contradicting ${column.contradicting}`}
+                  <button
+                    class="fan-matrix-link fan-dash-detail fan-matrix-balance"
+                    title="Show this claim's timeline"
+                    aria-label={`Supporting ${column.supporting}, contradicting ${column.contradicting}. Show timeline`}
+                    aria-pressed={timeline?.claim.id === column.id}
+                    onclick={() => onTimelineClaim?.(column.id)}
                   >
                     <span class="fan-matrix-supports-text">{column.supporting}</span>
                     |
                     <span class="fan-matrix-contradicts-text">{column.contradicting}</span>
-                  </div>
+                  </button>
                 </th>
               {/each}
             </tr>
@@ -197,6 +205,40 @@
       </div>
       {#if model.rows.length === 0}
         <p class="fan-dash-empty">No source has an evidence link to these claims yet.</p>
+      {/if}
+
+      {#if timeline}
+        <section class="fan-matrix-timeline" aria-labelledby="fan-matrix-timeline-title">
+          <header class="fan-matrix-timeline-header">
+            <h3 id="fan-matrix-timeline-title" class="fan-matrix-detail-title">
+              Timeline · {timeline.claim.title}
+            </h3>
+            <span class="fan-dash-detail">{timeline.caption.text}</span>
+          </header>
+          {#if timeline.years.length > 0}
+            <div class="fan-matrix-timeline-axis">
+              {#each timeline.years as year (year.year)}
+                <div class="fan-matrix-timeline-year">
+                  <div class="fan-matrix-timeline-dots">
+                    {#each year.dots as dot, i (i)}
+                      <button
+                        class="fan-matrix-dot fan-matrix-{dot.stance}"
+                        class:is-evaluation={dot.evaluation}
+                        title={dot.label}
+                        aria-label={`${year.year}, ${dot.stance}${dot.evaluation ? ", evaluation" : ""}: ${dot.label}`}
+                        onclick={() => onSelect?.(dot.cell.source, dot.cell.claim)}
+                      ></button>
+                    {/each}
+                  </div>
+                  <span class="fan-matrix-timeline-label">{year.year}</span>
+                </div>
+              {/each}
+            </div>
+          {/if}
+          {#if timeline.undatedNote}
+            <p class="fan-dash-detail">{timeline.undatedNote}</p>
+          {/if}
+        </section>
       {/if}
 
       <section class="fan-matrix-detail" aria-label="Selected cell">

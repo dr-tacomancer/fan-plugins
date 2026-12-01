@@ -1,20 +1,23 @@
 /**
  * The evidence matrix view (mockup 4): a tab showing one research question's sources against its
  * claims, with the stance and weight of each evidence link, and the evidence behind a selected
- * cell.
+ * cell, and a timeline of one claim's evidence.
  *
  * @remarks
- * The rows, columns, chips and the cell detail come from `research-core`'s `matrixModel` and
- * `cellDetailModel`; this view feeds them the weight scale and keeps the selected cell.
+ * The rows, columns, chips, the cell detail and the timeline come from `research-core`'s
+ * `matrixModel`, `cellDetailModel` and `timelineModel`; this view feeds them the weight scale and
+ * the current year, and keeps the selected cell and the timeline's claim.
  * {@link QuestionView} keeps the question and re-renders.
  */
 import { TFile } from "obsidian";
 import {
   cellDetailModel,
   matrixModel,
+  timelineModel,
   type CellDetailModel,
   type MatrixModel,
   type NoteId,
+  type TimelineModel,
 } from "research-core";
 import EvidenceMatrixComponent from "./EvidenceMatrix.svelte";
 import { QuestionView } from "./QuestionView";
@@ -22,12 +25,14 @@ import { QuestionView } from "./QuestionView";
 /** The evidence matrix's view type. */
 export const EVIDENCE_MATRIX_VIEW = "fan-research-evidence-matrix";
 
-/** What the matrix component shows: the grid and the selected cell's detail. */
+/** What the matrix component shows: the grid, the selected cell's detail and the timeline. */
 export interface EvidenceMatrixModel {
   /** The grid. */
   matrix: MatrixModel;
   /** The selected cell's evidence; null when no cell is selected. */
   detail: CellDetailModel | null;
+  /** The timeline of the timeline's claim; null when the question has no claims. */
+  timeline: TimelineModel | null;
 }
 
 /** A selected cell, kept by its notes so it survives re-renders. */
@@ -46,6 +51,11 @@ export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
   protected readonly contentClass = "fan-matrix-view";
   /** The selected cell; null when none is. */
   private selection: Selection | null = null;
+  /**
+   * The claim the timeline shows: the selected cell's claim or the last column header clicked;
+   * null (or a claim no longer in the matrix) means the first column.
+   */
+  private timelineClaim: NoteId | null = null;
 
   /**
    * The registered view type.
@@ -65,28 +75,35 @@ export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
     return "grid-3x3";
   }
 
-  /** Mount the component, then follow renames of the selected cell's notes. */
+  /** Mount the component, then follow renames of the selected cell's and the timeline's notes. */
   override async onOpen(): Promise<void> {
     await super.onOpen();
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
-        if (!(file instanceof TFile) || !this.selection) return;
+        if (!(file instanceof TFile)) return;
         // Only the ids change here; the index re-renders the view once it has the renamed note.
-        if (this.selection.source === oldPath) this.selection.source = file.path;
-        if (this.selection.claim === oldPath) this.selection.claim = file.path;
+        if (this.selection?.source === oldPath) this.selection.source = file.path;
+        if (this.selection?.claim === oldPath) this.selection.claim = file.path;
+        if (this.timelineClaim === oldPath) this.timelineClaim = file.path;
       }),
     );
   }
 
   /**
-   * The component's selection callback.
+   * The component's selection callbacks: selecting a cell also moves the timeline to its claim;
+   * choosing a column's timeline keeps the selection.
    *
-   * @returns The `onSelect` prop.
+   * @returns The `onSelect` and `onTimelineClaim` props.
    */
   protected override componentProps(): Record<string, unknown> {
     return {
       onSelect: (source: NoteId, claim: NoteId) => {
         this.selection = { source, claim };
+        this.timelineClaim = claim;
+        this.refresh();
+      },
+      onTimelineClaim: (claim: NoteId) => {
+        this.timelineClaim = claim;
         this.refresh();
       },
     };
@@ -104,7 +121,7 @@ export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
 
   /**
    * Build the matrix and the selected cell's detail with the configured weight scale, clearing
-   * the selection when its cell no longer exists.
+   * the selection when its cell no longer exists, and the timeline up to the current year.
    *
    * @param question - The question's vault path.
    * @returns The model, or undefined when the note isn't a research question.
@@ -118,6 +135,12 @@ export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
       ? cellDetailModel(this.host.index, question, selection.source, selection.claim, { weights })
       : undefined;
     if (!detail) this.selection = null;
-    return { matrix, detail: detail ?? null };
+    const claim =
+      matrix.columns.find((c) => c.id === this.timelineClaim)?.id ?? matrix.columns[0]?.id;
+    const timeline =
+      claim === undefined
+        ? undefined
+        : timelineModel(this.host.index, claim, { currentYear: new Date().getFullYear() });
+    return { matrix, detail: detail ?? null, timeline: timeline ?? null };
   }
 }

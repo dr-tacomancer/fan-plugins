@@ -292,13 +292,13 @@ function clamp(i: number, length: number): number {
 
 /**
  * Row order: published sources before evaluations; within each group by year, missing years
- * last, then by citekey.
+ * last, then by citekey. The timeline orders a year's dots the same way.
  *
  * @param a - First source.
  * @param b - Second source.
  * @returns Negative, zero or positive.
  */
-function compareSources(a: Source, b: Source): number {
+export function compareSources(a: Source, b: Source): number {
   const group = Number(isEvaluation(a)) - Number(isEvaluation(b));
   if (group !== 0) return group;
   const year = (a.year ?? Infinity) - (b.year ?? Infinity);

@@ -11,6 +11,7 @@ import {
   dashboardModel,
   matrixModel,
   ResearchIndex,
+  timelineModel,
   trackerModel,
   type NoteInput,
 } from "research-core";
@@ -150,6 +151,17 @@ describe("test-vault sample data", () => {
       ["P1 – recall degrades", "premise", "P1"],
       ["Two arguments in one note", "premise", expect.anything()],
     ]);
+  });
+
+  it("builds a timeline for each of the question's claims, one dot per evidence link", () => {
+    const model = matrixModel(index, index.questions()[0]!.id)!;
+    for (const column of model.columns) {
+      const timeline = timelineModel(index, column.id, { currentYear: 2026 })!;
+      const dots = timeline.years.reduce((sum, y) => sum + y.dots.length, 0);
+      expect(dots + timeline.undatedSources, column.title).toBeGreaterThan(0);
+      expect(timeline.caption.links, column.title).toBe(dots);
+      expect(timeline.years.at(-1)?.year, column.title).toBeGreaterThanOrEqual(2026);
+    }
   });
 
   it("lists the question and the unattached argument in the tracker", () => {
