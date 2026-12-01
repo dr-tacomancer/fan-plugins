@@ -1,6 +1,7 @@
 /**
- * The evidence matrix's link actions: edit an evidence link's stance, weight and note in the
- * Link-evidence modal, or remove one link after confirming. Both write the source's frontmatter
+ * The evidence matrix's link actions: add a link from an empty cell's source to its claim, edit an
+ * evidence link's stance, weight and note in the Link-evidence modal, or remove one link after
+ * confirming. All write the source's frontmatter
  * through `processFrontMatter`; the research index then re-renders the views.
  */
 import { Notice } from "obsidian";
@@ -8,6 +9,7 @@ import {
   removeEvidenceLink,
   type EvidenceEntry,
   type EvidenceLinkRef,
+  type NoteId,
   type ResearchIndex,
 } from "research-core";
 import type { ResearchContext } from "./commands";
@@ -15,6 +17,36 @@ import { claimName } from "./modals/ClaimSuggest";
 import { ConfirmModal } from "./modals/ConfirmModal";
 import { LinkEvidenceModal } from "./modals/LinkEvidenceModal";
 import { linksToClaim } from "./model/metadataSource";
+
+/**
+ * Open the Link-evidence modal to add a link from a source, with the claim already chosen.
+ *
+ * @remarks Shows a notice instead when the source note or the claim is gone. Cancelling writes
+ *   nothing.
+ *
+ * @param host - App, index and settings.
+ * @param sourceId - The source note to write the link to.
+ * @param claimId - The claim to choose in the modal.
+ */
+export function linkEvidenceToClaim(
+  host: ResearchContext,
+  sourceId: NoteId,
+  claimId: NoteId,
+): void {
+  const file = host.app.vault.getFileByPath(sourceId);
+  const claim = host.index.note(claimId);
+  if (!file || claim?.kind !== "claim") {
+    new Notice("This source or claim no longer exists.");
+    return;
+  }
+  new LinkEvidenceModal(
+    host.app,
+    { index: host.index, weights: host.settings.weights },
+    file,
+    "",
+    claim,
+  ).open();
+}
 
 /**
  * Open the Link-evidence modal on an existing link.

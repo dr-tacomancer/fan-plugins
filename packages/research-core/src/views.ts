@@ -84,7 +84,18 @@ export type ViewAction =
   | ({
       /** Remove one evidence link, keeping its finding (the host asks for confirmation). */
       kind: "remove-evidence-link";
-    } & EvidenceLinkRef);
+    } & EvidenceLinkRef)
+  | {
+      /**
+       * Add an evidence link from a source to a claim (the host asks for the finding, stance,
+       * weight and note, with the claim already chosen).
+       */
+      kind: "link-evidence";
+      /** The source note to write the link to. */
+      source: NoteId;
+      /** The claim note the link will point to. */
+      claim: NoteId;
+    };
 
 /** An evidence link as the views name it: its source, finding and claim. */
 export interface EvidenceLinkRef {
