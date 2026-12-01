@@ -49,7 +49,8 @@ export function linkEvidenceToClaim(
 }
 
 /**
- * Open the Link-evidence modal on an existing link.
+ * Open the Link-evidence modal on an existing link, with a "Remove link" button that closes it
+ * and hands off to {@link confirmRemoveEvidenceLink}.
  *
  * @remarks Shows a notice instead when the index no longer has the link or its notes.
  *
@@ -71,6 +72,7 @@ export function editEvidenceLink(host: ResearchContext, ref: EvidenceLinkRef): v
     stance: link.stance,
     weight: link.weight,
     ...(link.note !== undefined ? { note: link.note } : {}),
+    onRemove: () => confirmRemoveEvidenceLink(host, ref),
   }).open();
 }
 
