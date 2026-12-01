@@ -145,14 +145,27 @@ is justified by these premises
     ]);
   });
 
-  it("gives an empty cell of an existing row and column no links, and still the source action", () => {
+  it("offers an empty cell's source and claim to Link evidence, before the source action", () => {
     const index = load(withNotes(argumentVault(), n("B", { type: "claim", questions: ["[[Q]]"] })));
     expect(cellDetailModel(index, "Q.md", "lee.md", "B.md")).toEqual({
       source: { id: "lee.md", citekey: "lee2025" },
       claim: { id: "B.md", title: "B" },
       evidenceLinks: [],
-      actions: [{ label: "Open source note", action: { kind: "open-note", note: "lee.md" } }],
+      actions: [
+        {
+          label: "Link evidence",
+          action: { kind: "link-evidence", source: "lee.md", claim: "B.md" },
+        },
+        { label: "Open source note", action: { kind: "open-note", note: "lee.md" } },
+      ],
     });
+  });
+
+  it("doesn't offer Link evidence on a cell that has evidence links", () => {
+    const detail = cellDetailModel(load(), "Q.md", "lee.md", C);
+    expect(detail?.actions).toEqual([
+      { label: "Open source note", action: { kind: "open-note", note: "lee.md" } },
+    ]);
   });
 
   it("returns undefined for a cell that isn't in the matrix", () => {

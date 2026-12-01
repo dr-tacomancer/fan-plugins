@@ -2,7 +2,8 @@
  * The Link-evidence modal (mockup 5, `docs/implementation-plan.md` §4.3): record a finding of a
  * source, or pick an existing one, and link it to a claim with a stance, weight and note. In edit
  * mode it changes an existing link's stance, weight and note, showing its finding and claim
- * read-only (moving a link means removing it and adding a new one).
+ * read-only (moving a link means removing it and adding a new one). The evidence matrix opens it
+ * in add mode with an empty cell's claim already chosen.
  *
  * @remarks
  * Writes the source's frontmatter in one `processFrontMatter` call, so a failure (such as an
@@ -88,17 +89,21 @@ export class LinkEvidenceModal extends Modal {
    * @param source - The source note to write to.
    * @param initial - Starting text for a new finding (the editor's selection or line), or the
    *   existing link to edit.
+   * @param claim - When adding a link, the claim chosen to start with (the user can still change
+   *   it); ignored when editing.
    */
   constructor(
     app: App,
     private readonly ctx: LinkEvidenceContext,
     private readonly source: TFile,
     initial: string | EditedLink,
+    claim?: Claim,
   ) {
     super(app);
     if (typeof initial === "string") {
       this.edited = null;
       this.findingText = initial;
+      this.claim = claim ?? null;
       this.weight = ctx.weights[Math.floor((ctx.weights.length - 1) / 2)] ?? "";
     } else {
       this.edited = initial;
@@ -193,6 +198,8 @@ export class LinkEvidenceModal extends Modal {
       .setName("Claim")
       .setDesc("Search claims across your research questions.")
       .addSearch((s) => {
+        // setValue doesn't fire onChange, so the starting claim stays picked.
+        if (this.claim) s.setValue(claimName(this.claim));
         new ClaimSuggest(this.app, s.inputEl, this.ctx.index, (claim) => {
           this.claim = claim;
           this.refreshSubmit();

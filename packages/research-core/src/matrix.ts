@@ -292,13 +292,13 @@ function clamp(i: number, length: number): number {
 
 /**
  * Row order: published sources before evaluations; within each group by year, missing years
- * last, then by citekey.
+ * last, then by citekey. The timeline orders a year's dots the same way.
  *
  * @param a - First source.
  * @param b - Second source.
  * @returns Negative, zero or positive.
  */
-function compareSources(a: Source, b: Source): number {
+export function compareSources(a: Source, b: Source): number {
   const group = Number(isEvaluation(a)) - Number(isEvaluation(b));
   if (group !== 0) return group;
   const year = (a.year ?? Infinity) - (b.year ?? Infinity);
@@ -360,7 +360,10 @@ export interface CellDetailModel {
   };
   /** The source's evidence links to the claim, in written order; empty for an empty cell. */
   evidenceLinks: CellEvidenceLink[];
-  /** The actions offered: "Open source note". */
+  /**
+   * The actions offered: "Link evidence" (for this source and claim) on an empty cell, then
+   * "Open source note".
+   */
   actions: ActionButton[];
 }
 
@@ -425,7 +428,18 @@ export function cellDetailModel(
     source: { id: sourceId, citekey: source.citekey },
     claim: { id: claimId, title: index.title(claimId) ?? claimId },
     evidenceLinks,
-    actions: [{ label: "Open source note", action: { kind: "open-note", note: sourceId } }],
+    actions: [
+      // Only an empty cell offers a new link: a filled cell's links have their own actions.
+      ...(evidenceLinks.length === 0
+        ? [
+            {
+              label: "Link evidence",
+              action: { kind: "link-evidence", source: sourceId, claim: claimId } as const,
+            },
+          ]
+        : []),
+      { label: "Open source note", action: { kind: "open-note", note: sourceId } },
+    ],
   };
 }
 
