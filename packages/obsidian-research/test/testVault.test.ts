@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { parse } from "fan-core";
 import {
+  cellDetailModel,
   dashboardModel,
   matrixModel,
   ResearchIndex,
@@ -127,6 +128,27 @@ describe("test-vault sample data", () => {
       [{ stance: "contradicts", count: 1, weight: 1 }],
       [{ stance: "supports", count: 2 }],
       [],
+    ]);
+  });
+
+  it("builds every matrix cell's detail, with the arguments citing each finding", () => {
+    const question = index.questions()[0]!.id;
+    const model = matrixModel(index, question)!;
+    for (const row of model.rows) {
+      for (const cell of row.cells) {
+        const detail = cellDetailModel(index, question, row.id, cell.claim);
+        const links = cell.chips.reduce((sum, chip) => sum + chip.count, 0);
+        expect(detail?.evidenceLinks, `${row.citekey} × ${cell.claim}`).toHaveLength(links);
+      }
+    }
+    const lee = model.rows.find((r) => r.citekey === "lee2025")!;
+    const cited = lee.cells
+      .flatMap((c) => cellDetailModel(index, question, lee.id, c.claim)!.evidenceLinks)
+      .find((l) => l.finding.id === "f-lee2025-k3x9")!;
+    expect(cited.finding.locator).toBe("p. 7, Table 3");
+    expect(cited.citingArguments.map((c) => [c.title, c.role, c.conclusion])).toEqual([
+      ["P1 – recall degrades", "premise", "P1"],
+      ["Two arguments in one note", "premise", expect.anything()],
     ]);
   });
 

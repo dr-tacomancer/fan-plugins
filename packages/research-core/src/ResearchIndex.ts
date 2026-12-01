@@ -11,7 +11,7 @@
  * the parsed notes, because a new or renamed note can make other notes' links resolve
  * differently. Deriving reads no files and is cheap next to parsing.
  */
-import { parse, type Argument, type FanDocument } from "fan-core";
+import { labelKey, parse, type Argument, type FanDocument } from "fan-core";
 import {
   balanceOf,
   directionsFor,
@@ -106,6 +106,19 @@ export interface FindingEntry {
   source: Source;
 }
 
+/** An argument chunk labelled with a finding id: where an argument cites the finding. */
+export interface CitingArgument {
+  /** The argument note. */
+  argument: NoteId;
+  /** Whether the labelled chunk is one of the argument's premises or one of its defeaters. */
+  role: "premise" | "defeater";
+  /**
+   * The label of the argument's conclusion, as written (for a child argument, the parent's
+   * premise label it refers to, such as `P1`); undefined when the conclusion has none.
+   */
+  conclusion?: string;
+}
+
 /** Counts that summarise a question, for a dashboard header. */
 export interface QuestionSummary {
   /** Claims serving the question. */
@@ -177,6 +190,8 @@ interface Derived {
   noteByArgument: Map<Argument, NoteId>;
   /** Findings by id. */
   findings: Map<string, FindingEntry>;
+  /** Where arguments cite each finding, by the finding label's `labelKey`. */
+  citingByLabel: Map<string, CitingArgument[]>;
   /** Problems found while resolving links. */
   problems: Problem[];
 }
@@ -526,6 +541,23 @@ export class ResearchIndex implements ArgumentLookup {
   }
 
   /**
+   * The argument notes that cite a finding: those whose FAN labels a premise or defeater with
+   * the finding's id (ADR-0002).
+   *
+   * @remarks
+   * Labels match as FAN compares them, ignoring case and spacing. A chunk that only refers to
+   * the label (`{f-…}` alone) doesn't count. Built from the FAN the index already holds, so it
+   * follows every change to an argument note. Doesn't check that a source lists the finding.
+   *
+   * @param id - The finding id.
+   * @returns The citing arguments, ordered by argument note id and then as written; empty when no
+   *   argument cites the id.
+   */
+  citingArguments(id: string): CitingArgument[] {
+    return this.derived.citingByLabel.get(labelKey(id)) ?? [];
+  }
+
+  /**
    * Every finding id in use, for collision checks when making a new one.
    *
    * @returns The ids.
@@ -767,6 +799,21 @@ export class ResearchIndex implements ArgumentLookup {
     }
     for (const argument of this.notes.get(note.id)?.fan?.arguments ?? []) {
       lookups.noteByArgument.set(argument, note.id);
+      const conclusion = argument.conclusion?.label ?? argument.conclusion?.ref;
+      const roles = [
+        ["premise", argument.premises],
+        ["defeater", argument.defeaters],
+      ] as const;
+      for (const [role, chunks] of roles) {
+        for (const chunk of chunks) {
+          // Every label goes in, not only finding ids: only finding ids are ever looked up, and
+          // telling them apart here would need the source notes, which may not be parsed yet.
+          if (chunk.label === undefined || chunk.ref !== undefined) continue;
+          const citing: CitingArgument = { argument: note.id, role };
+          if (conclusion !== undefined) citing.conclusion = conclusion;
+          push(lookups.citingByLabel, labelKey(chunk.label), citing);
+        }
+      }
     }
   }
 
@@ -881,6 +928,7 @@ function emptyDerived(): Derived {
     childrenByArgument: new Map(),
     noteByArgument: new Map(),
     findings: new Map(),
+    citingByLabel: new Map(),
     problems: [],
   };
 }

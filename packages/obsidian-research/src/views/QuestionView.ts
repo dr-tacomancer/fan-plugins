@@ -78,6 +78,15 @@ export abstract class QuestionView<Model> extends ItemView {
   protected abstract buildModel(question: NoteId): Model | undefined;
 
   /**
+   * Props the component takes besides `onAction`.
+   *
+   * @returns The props; none unless a subclass overrides it.
+   */
+  protected componentProps(): Record<string, unknown> {
+    return {};
+  }
+
+  /**
    * The tab title.
    *
    * @returns The subclass's title for the current question.
@@ -125,7 +134,10 @@ export abstract class QuestionView<Model> extends ItemView {
   override async onOpen(): Promise<void> {
     this.component = mount(this.componentType, {
       target: this.contentEl,
-      props: { onAction: (action: ViewAction) => runAction(this.host, action) },
+      props: {
+        ...this.componentProps(),
+        onAction: (action: ViewAction) => runAction(this.host, action),
+      },
     }) as unknown as QuestionComponentApi<Model> & Record<string, unknown>;
     this.contentEl.addClass(this.contentClass);
     this.register(this.host.index.on("index-updated", () => this.refresh()));

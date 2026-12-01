@@ -1,32 +1,38 @@
 <!--
   The evidence matrix's content (mockup 4): sources as rows, the question's claims as columns,
-  and one stance chip per distinct stance in each cell. Plain data in, actions out;
-  EvidenceMatrixView.ts owns the vault.
+  and one stance chip per distinct stance in each cell. Selecting a cell shows its evidence links,
+  their findings and the arguments citing them in the detail pane. Plain data in, actions and
+  selections out; EvidenceMatrixView.ts owns the vault and the selection.
 -->
 <script lang="ts">
   import { STANCES } from "research-core";
-  import type { MatrixChip, MatrixModel, NoteId, Stance, ViewAction } from "research-core";
+  import type { MatrixChip, NoteId, Stance, ViewAction } from "research-core";
+  import type { EvidenceMatrixModel } from "./EvidenceMatrixView";
 
   /** The component's props. */
   interface Props {
     /** Called when a link asks for an action. */
     onAction: (action: ViewAction) => void;
+    /** Called when the user selects a cell; optional so the shared view props type fits. */
+    onSelect?: (source: NoteId, claim: NoteId) => void;
   }
 
-  let { onAction }: Props = $props();
-  let model = $state<MatrixModel | null>(null);
+  let { onAction, onSelect }: Props = $props();
+  let shown = $state<EvidenceMatrixModel | null>(null);
+  let model = $derived(shown?.matrix ?? null);
+  let detail = $derived(shown?.detail ?? null);
   /** True until the research index has loaded the vault. */
   let loading = $state(true);
 
   /** Replace what the matrix shows; null says the question no longer exists. */
-  export function setModel(next: MatrixModel | null): void {
-    model = next;
+  export function setModel(next: EvidenceMatrixModel | null): void {
+    shown = next;
     loading = false;
   }
 
   /** Show the loading state until the index has loaded the vault. */
   export function setLoading(): void {
-    model = null;
+    shown = null;
     loading = true;
   }
 
@@ -48,6 +54,11 @@
     return chip.weight === undefined
       ? `${chip.stance} ×${chip.count}`
       : `${chip.stance}, weight ${chip.weight} of ${scaleSize}`;
+  }
+
+  /** Whether a cell is the selected one. */
+  function isSelected(source: NoteId, claim: NoteId): boolean {
+    return detail?.source.id === source && detail.claim.id === claim;
   }
 
   /** Open a note by id. */
@@ -110,22 +121,28 @@
                   <div class="fan-dash-detail">{row.quality}</div>
                 </th>
                 {#each row.cells as cell (cell.claim)}
-                  <td class="fan-matrix-cell">
-                    {#each cell.chips as chip (chip.stance)}
-                      <span
-                        class="fan-matrix-chip fan-matrix-{chip.stance}"
-                        title={chipTitle(chip, model.scaleSize)}
-                      >
-                        {chipText(chip)}
-                        {#if chip.weight !== undefined}
-                          <span class="fan-matrix-pips" aria-hidden="true">
-                            {#each { length: chip.weight }, i (i)}
-                              <span class="fan-matrix-pip"></span>
-                            {/each}
-                          </span>
-                        {/if}
-                      </span>
-                    {/each}
+                  <td class="fan-matrix-cell" class:is-selected={isSelected(row.id, cell.claim)}>
+                    <button
+                      class="fan-matrix-cell-button"
+                      aria-pressed={isSelected(row.id, cell.claim)}
+                      onclick={() => onSelect?.(row.id, cell.claim)}
+                    >
+                      {#each cell.chips as chip (chip.stance)}
+                        <span
+                          class="fan-matrix-chip fan-matrix-{chip.stance}"
+                          title={chipTitle(chip, model.scaleSize)}
+                        >
+                          {chipText(chip)}
+                          {#if chip.weight !== undefined}
+                            <span class="fan-matrix-pips" aria-hidden="true">
+                              {#each { length: chip.weight }, i (i)}
+                                <span class="fan-matrix-pip"></span>
+                              {/each}
+                            </span>
+                          {/if}
+                        </span>
+                      {/each}
+                    </button>
                   </td>
                 {/each}
               </tr>
@@ -136,6 +153,57 @@
       {#if model.rows.length === 0}
         <p class="fan-dash-empty">No source has an evidence link to these claims yet.</p>
       {/if}
+
+      <section class="fan-matrix-detail" aria-label="Selected cell">
+        {#if detail}
+          <h3 class="fan-matrix-detail-title">
+            {detail.source.citekey} × {detail.claim.title}
+          </h3>
+          {#if detail.evidenceLinks.length === 0}
+            <p class="fan-dash-empty">This source has no evidence link to this claim.</p>
+          {/if}
+          {#each detail.evidenceLinks as link, i (i)}
+            <div class="fan-matrix-detail-link">
+              <div class="fan-matrix-detail-meta">
+                <span class="fan-matrix-chip fan-matrix-{link.stance}">{LETTER[link.stance]}</span>
+                <span class="fan-matrix-{link.stance}-text">{link.stance}</span>
+                <span>{link.weight}</span>
+                {#if link.finding.locator}
+                  <span class="fan-dash-detail">{link.finding.locator}</span>
+                {/if}
+              </div>
+              <div class="fan-matrix-detail-label">Finding</div>
+              <p class="fan-matrix-detail-text">{link.finding.text}</p>
+              {#if link.note}
+                <div class="fan-matrix-detail-label">Note</div>
+                <p class="fan-matrix-detail-text">{link.note}</p>
+              {/if}
+              <div class="fan-matrix-detail-label">Used in arguments</div>
+              {#if link.citingArguments.length === 0}
+                <p class="fan-dash-detail">No argument cites this finding yet.</p>
+              {:else}
+                <ul class="fan-matrix-detail-arguments">
+                  {#each link.citingArguments as citing, j (j)}
+                    <li>
+                      {citing.prefix}
+                      <button class="fan-matrix-link" onclick={() => open(citing.argument)}>
+                        {citing.title}
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+          {/each}
+          <div class="fan-matrix-detail-actions">
+            {#each detail.actions as button (button.label)}
+              <button onclick={() => onAction(button.action)}>{button.label}</button>
+            {/each}
+          </div>
+        {:else}
+          <p class="fan-dash-empty">Select a cell</p>
+        {/if}
+      </section>
     {/if}
   </div>
 {:else if loading}
