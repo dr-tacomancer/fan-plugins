@@ -1,6 +1,8 @@
 /**
  * The Link-evidence modal (mockup 5, `docs/implementation-plan.md` §4.3): record a finding of a
- * source, or pick an existing one, and link it to a claim with a stance, weight and note.
+ * source, or pick an existing one, and link it to a claim with a stance, weight and note. In edit
+ * mode it changes an existing link's stance, weight and note, showing its finding and claim
+ * read-only (moving a link means removing it and adding a new one).
  *
  * @remarks
  * Writes the source's frontmatter in one `processFrontMatter` call, so a failure (such as an
@@ -13,12 +15,13 @@ import {
   newFindingId,
   parseNote,
   STANCES,
+  updateEvidenceLink,
   type Claim,
   type Finding,
   type ResearchIndex,
   type Stance,
 } from "research-core";
-import { resolveLink, wikilinkTo } from "../model/metadataSource";
+import { linksToClaim, wikilinkTo } from "../model/metadataSource";
 import { ClaimSuggest, claimName } from "./ClaimSuggest";
 
 /** The dropdown value for "record a new finding". */
@@ -40,7 +43,21 @@ export interface LinkEvidenceContext {
   weights: readonly string[];
 }
 
-/** The Link-evidence modal for one source note. */
+/** An existing evidence link to edit. */
+export interface EditedLink {
+  /** The finding the link cites; shown read-only. */
+  finding: Finding;
+  /** The claim the link points to; shown read-only. */
+  claim: Claim;
+  /** The link's current stance. */
+  stance: Stance;
+  /** The link's current weight, as written (it may be outside the configured scale). */
+  weight: string;
+  /** The link's current note; undefined when it has none. */
+  note?: string;
+}
+
+/** The Link-evidence modal for one source note, adding a new link or editing an existing one. */
 export class LinkEvidenceModal extends Modal {
   /** The existing finding picked, or {@link NEW_FINDING}. */
   private findingId = NEW_FINDING;
@@ -60,6 +77,8 @@ export class LinkEvidenceModal extends Modal {
   private submitButton: ButtonComponent | null = null;
   /** Rows that only apply to a new finding. */
   private newFindingRows: Setting[] = [];
+  /** The link being edited; null when adding a new one. */
+  private readonly edited: EditedLink | null;
 
   /**
    * Create the modal; call `open()` to show it.
@@ -67,25 +86,77 @@ export class LinkEvidenceModal extends Modal {
    * @param app - The Obsidian app.
    * @param ctx - The research index and weight scale.
    * @param source - The source note to write to.
-   * @param initialText - Starting text for a new finding (the editor's selection or line).
+   * @param initial - Starting text for a new finding (the editor's selection or line), or the
+   *   existing link to edit.
    */
   constructor(
     app: App,
     private readonly ctx: LinkEvidenceContext,
     private readonly source: TFile,
-    initialText: string,
+    initial: string | EditedLink,
   ) {
     super(app);
-    this.findingText = initialText;
-    this.weight = ctx.weights[Math.floor((ctx.weights.length - 1) / 2)] ?? "";
+    if (typeof initial === "string") {
+      this.edited = null;
+      this.findingText = initial;
+      this.weight = ctx.weights[Math.floor((ctx.weights.length - 1) / 2)] ?? "";
+    } else {
+      this.edited = initial;
+      this.findingText = initial.finding.text;
+      this.claim = initial.claim;
+      this.stance = initial.stance;
+      this.weight = initial.weight;
+      this.note = initial.note ?? "";
+    }
   }
 
   /** Draw the form. */
   override onOpen(): void {
-    this.setTitle("Link evidence");
+    this.setTitle(this.edited ? "Edit evidence link" : "Link evidence");
     const el = this.contentEl;
     el.createEl("p", { text: `From ${this.source.basename}`, cls: "fan-muted" });
+    if (this.edited) {
+      new Setting(el).setName("Finding").setDesc(this.edited.finding.text);
+      new Setting(el).setName("Claim").setDesc(claimName(this.edited.claim));
+    } else {
+      this.drawFindingAndClaim(el);
+    }
+    new Setting(el)
+      .setName("Stance")
+      .setDesc("How the finding bears on the claim.")
+      .addDropdown((d) => {
+        for (const s of STANCES) d.addOption(s, STANCE_LABELS[s]);
+        d.setValue(this.stance).onChange((v) => (this.stance = v as Stance));
+      });
+    new Setting(el).setName("Weight").addDropdown((d) => {
+      // Keep a hand-written weight outside the scale as an option, so saving doesn't change it.
+      const options = this.ctx.weights.includes(this.weight)
+        ? this.ctx.weights
+        : [...this.ctx.weights, this.weight];
+      for (const w of options) d.addOption(w, w.charAt(0).toUpperCase() + w.slice(1));
+      d.setValue(this.weight).onChange((v) => (this.weight = v));
+    });
+    new Setting(el)
+      .setName("Note")
+      .addText((t) => t.setValue(this.note).onChange((v) => (this.note = v)));
 
+    new Setting(el)
+      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+      .addButton((b) => {
+        this.submitButton = b
+          .setButtonText(this.edited ? "Save" : "Link evidence")
+          .setCta()
+          .onClick(() => void (this.edited ? this.submitEdit(this.edited) : this.submit()));
+      });
+    this.refreshSubmit();
+  }
+
+  /**
+   * Draw the rows for adding a link: the finding (new or existing) and the claim search.
+   *
+   * @param el - The modal's content element.
+   */
+  private drawFindingAndClaim(el: HTMLElement): void {
     const findings = this.existingFindings();
     if (findings.length > 0) {
       new Setting(el)
@@ -132,28 +203,6 @@ export class LinkEvidenceModal extends Modal {
           this.refreshSubmit();
         });
       });
-    new Setting(el)
-      .setName("Stance")
-      .setDesc("How the finding bears on the claim.")
-      .addDropdown((d) => {
-        for (const s of STANCES) d.addOption(s, STANCE_LABELS[s]);
-        d.setValue(this.stance).onChange((v) => (this.stance = v as Stance));
-      });
-    new Setting(el).setName("Weight").addDropdown((d) => {
-      for (const w of this.ctx.weights) d.addOption(w, w.charAt(0).toUpperCase() + w.slice(1));
-      d.setValue(this.weight).onChange((v) => (this.weight = v));
-    });
-    new Setting(el).setName("Note").addText((t) => t.onChange((v) => (this.note = v)));
-
-    new Setting(el)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((b) => {
-        this.submitButton = b
-          .setButtonText("Link evidence")
-          .setCta()
-          .onClick(() => void this.submit());
-      });
-    this.refreshSubmit();
   }
 
   /** Clear the modal's content. */
@@ -171,8 +220,12 @@ export class LinkEvidenceModal extends Modal {
     return note?.kind === "source" ? note.findings : [];
   }
 
-  /** Enable the submit button once a claim and a finding are given. */
+  /** Enable the submit button once a claim and a finding are given (always, when editing). */
   private refreshSubmit(): void {
+    if (this.edited) {
+      this.submitButton?.setDisabled(false);
+      return;
+    }
     const hasFinding = this.findingId !== NEW_FINDING || this.findingText.trim() !== "";
     this.submitButton?.setDisabled(!(this.claim && hasFinding));
   }
@@ -214,9 +267,7 @@ export class LinkEvidenceModal extends Modal {
             weight: this.weight,
             note: this.note,
           },
-          (existing) =>
-            typeof existing === "string" &&
-            resolveLink(this.app, existing, sourcePath) === claimFile.path,
+          linksToClaim(this.app, sourcePath, claimFile.path),
         );
       });
     } catch (e) {
@@ -227,6 +278,41 @@ export class LinkEvidenceModal extends Modal {
       outcome === "updated"
         ? `Updated the evidence link to ${claimFile.basename}.`
         : `Added an evidence link to ${claimFile.basename}.`,
+    );
+    this.close();
+  }
+
+  /**
+   * Write the edited stance, weight and note onto the existing link, then close.
+   *
+   * @param edited - The link being edited.
+   */
+  private async submitEdit(edited: EditedLink): Promise<void> {
+    const claimPath = edited.claim.id;
+    // Assigned inside the callback, which control-flow narrowing does not see.
+    let found = false as boolean;
+    try {
+      await this.app.fileManager.processFrontMatter(this.source, (fm: Record<string, unknown>) => {
+        found = updateEvidenceLink(
+          fm,
+          {
+            finding: edited.finding.id,
+            claim: claimPath,
+            stance: this.stance,
+            weight: this.weight,
+            note: this.note,
+          },
+          linksToClaim(this.app, this.source.path, claimPath),
+        );
+      });
+    } catch (e) {
+      new Notice(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    new Notice(
+      found
+        ? `Updated the evidence link to ${claimName(edited.claim)}.`
+        : "This evidence link no longer exists.",
     );
     this.close();
   }

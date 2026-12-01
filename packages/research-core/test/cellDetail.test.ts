@@ -44,6 +44,26 @@ describe("cellDetailModel", () => {
               prefix: "Defeater of C1 in",
             },
           ],
+          actions: [
+            {
+              label: "Edit link",
+              action: {
+                kind: "edit-evidence-link",
+                source: "nair.md",
+                finding: "f-nair-dddd",
+                claim: C,
+              },
+            },
+            {
+              label: "Remove link",
+              action: {
+                kind: "remove-evidence-link",
+                source: "nair.md",
+                finding: "f-nair-dddd",
+                claim: C,
+              },
+            },
+          ],
         },
       ],
       actions: [{ label: "Open source note", action: { kind: "open-note", note: "nair.md" } }],
@@ -53,7 +73,8 @@ describe("cellDetailModel", () => {
   it("lists every link of a cell in the source's written order, leaving out what's missing", () => {
     const index = load();
     const detail = cellDetailModel(index, "Q.md", "lee.md", C);
-    expect(detail?.evidenceLinks).toEqual([
+    // The link actions are checked in the first test; toEqual treats `undefined` as missing.
+    expect(detail?.evidenceLinks.map((l) => ({ ...l, actions: undefined }))).toEqual([
       {
         stance: "supports",
         weight: "strong",

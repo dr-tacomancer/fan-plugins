@@ -73,7 +73,28 @@ export type ViewAction =
       argument: NoteId;
       /** The finding's id. */
       finding: string;
-    };
+    }
+  | ({
+      /**
+       * Change an evidence link's stance, weight or note (the host asks for the new values).
+       * Its finding and claim stay as they are.
+       */
+      kind: "edit-evidence-link";
+    } & EvidenceLinkRef)
+  | ({
+      /** Remove one evidence link, keeping its finding (the host asks for confirmation). */
+      kind: "remove-evidence-link";
+    } & EvidenceLinkRef);
+
+/** An evidence link as the views name it: its source, finding and claim. */
+export interface EvidenceLinkRef {
+  /** The source note that stores the link. */
+  source: NoteId;
+  /** The id of the finding the link cites. */
+  finding: string;
+  /** The claim note the link points to. */
+  claim: NoteId;
+}
 
 /** A labelled action button. */
 export interface ActionButton {

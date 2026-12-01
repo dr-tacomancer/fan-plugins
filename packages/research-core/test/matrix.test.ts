@@ -1,9 +1,15 @@
 /**
  * Tests for the host-neutral evidence matrix model: which claims become columns, which sources
- * become rows and in what order, and the stance chips in each cell.
+ * become rows and in what order, the stance chips and accessible label of each cell, and keyboard
+ * navigation between neighbouring cells.
  */
 import { describe, expect, it } from "vitest";
-import { matrixModel } from "../src/matrix";
+import {
+  matrixModel,
+  matrixNeighbour,
+  type MatrixDirection,
+  type MatrixModel,
+} from "../src/matrix";
 import { ResearchIndex, type NoteInput } from "../src/ResearchIndex";
 
 /**
@@ -198,5 +204,149 @@ describe("matrixModel", () => {
     const empty = matrixModel(indexOf([n("Q", { type: "research-question" })]), "Q.md")!;
     expect(empty.columns).toEqual([]);
     expect(empty.rows).toEqual([]);
+  });
+});
+
+describe("cell labels", () => {
+  const model = matrixModel(indexOf(vault()), "Q.md")!;
+  const row = (citekey: string) => model.rows.find((r) => r.citekey === citekey)!;
+
+  it("names the source, the claim, and the stance and weight of a single link", () => {
+    expect(row("early").cells[1]!.label).toBe("early × B: supports, weak");
+  });
+
+  it("lists every link of a multi-link cell in stance order, written order within a stance", () => {
+    expect(row("zed").cells[0]!.label).toBe(
+      "zed × A: supports, strong; supports, weak; contradicts, moderate",
+    );
+    expect(row("alpha").cells[1]!.label).toBe(
+      "alpha × B: supports, moderate; contradicts, weak; qualifies, moderate; related, weak",
+    );
+  });
+
+  it("says an empty cell has no evidence", () => {
+    expect(row("early").cells[0]!.label).toBe("early × A: no evidence");
+  });
+
+  it("writes a weight the scale doesn't hold exactly as written", () => {
+    // The index drops evidence links off its own scale, so this only arises when the matrix is given a
+    // different scale from the index.
+    const notes = [...vault(), source("odd", { year: 2001 }, [["Z", "supports", "Very Strong"]])];
+    const index = indexOf(notes, ["weak", "moderate", "strong", "Very Strong"]);
+    const odd = matrixModel(index, "Q.md")!.rows.find((r) => r.citekey === "odd")!;
+    expect(odd.cells[2]!.label).toBe("odd × Z: supports, Very Strong");
+  });
+});
+
+describe("matrixNeighbour", () => {
+  // Rows: early, alpha, zed, nodate, eval, eval-old. Columns: A, B, Z.
+  const model = matrixModel(indexOf(vault()), "Q.md")!;
+  const at = (source: string, claim: string) => ({ source: `${source}.md`, claim: `${claim}.md` });
+
+  it("moves to the adjacent cell in each direction from a middle cell", () => {
+    expect(matrixNeighbour(model, at("zed", "B"), "up")).toEqual(at("alpha", "B"));
+    expect(matrixNeighbour(model, at("zed", "B"), "down")).toEqual(at("nodate", "B"));
+    expect(matrixNeighbour(model, at("zed", "B"), "left")).toEqual(at("zed", "A"));
+    expect(matrixNeighbour(model, at("zed", "B"), "right")).toEqual(at("zed", "Z"));
+  });
+
+  it("stays put when moving off an edge", () => {
+    expect(matrixNeighbour(model, at("early", "B"), "up")).toEqual(at("early", "B"));
+    expect(matrixNeighbour(model, at("eval-old", "B"), "down")).toEqual(at("eval-old", "B"));
+    expect(matrixNeighbour(model, at("zed", "A"), "left")).toEqual(at("zed", "A"));
+    expect(matrixNeighbour(model, at("zed", "Z"), "right")).toEqual(at("zed", "Z"));
+  });
+
+  it("stays put moving outward from each corner and moves inward", () => {
+    const corners: [
+      string,
+      string,
+      MatrixDirection[],
+      [MatrixDirection, ReturnType<typeof at>][],
+    ][] = [
+      [
+        "early",
+        "A",
+        ["up", "left"],
+        [
+          ["down", at("alpha", "A")],
+          ["right", at("early", "B")],
+        ],
+      ],
+      [
+        "early",
+        "Z",
+        ["up", "right"],
+        [
+          ["down", at("alpha", "Z")],
+          ["left", at("early", "B")],
+        ],
+      ],
+      [
+        "eval-old",
+        "A",
+        ["down", "left"],
+        [
+          ["up", at("eval", "A")],
+          ["right", at("eval-old", "B")],
+        ],
+      ],
+      [
+        "eval-old",
+        "Z",
+        ["down", "right"],
+        [
+          ["up", at("eval", "Z")],
+          ["left", at("eval-old", "B")],
+        ],
+      ],
+    ];
+    for (const [src, claim, outward, inward] of corners) {
+      for (const dir of outward) {
+        expect(matrixNeighbour(model, at(src, claim), dir)).toEqual(at(src, claim));
+      }
+      for (const [dir, expected] of inward) {
+        expect(matrixNeighbour(model, at(src, claim), dir)).toEqual(expected);
+      }
+    }
+  });
+
+  it("only moves sideways in a single-row matrix", () => {
+    const single: MatrixModel = matrixModel(
+      indexOf([
+        n("Q", { type: "research-question" }),
+        n("A", { type: "claim", questions: ["[[Q]]"] }),
+        n("B", { type: "claim", questions: ["[[Q]]"] }),
+        source("solo", {}, [["A", "supports", "weak"]]),
+      ]),
+      "Q.md",
+    )!;
+    expect(single.rows).toHaveLength(1);
+    expect(matrixNeighbour(single, at("solo", "A"), "up")).toEqual(at("solo", "A"));
+    expect(matrixNeighbour(single, at("solo", "A"), "down")).toEqual(at("solo", "A"));
+    expect(matrixNeighbour(single, at("solo", "A"), "right")).toEqual(at("solo", "B"));
+    expect(matrixNeighbour(single, at("solo", "B"), "left")).toEqual(at("solo", "A"));
+  });
+
+  it("only moves vertically in a single-column matrix", () => {
+    const single: MatrixModel = matrixModel(
+      indexOf([
+        n("Q", { type: "research-question" }),
+        n("A", { type: "claim", questions: ["[[Q]]"] }),
+        source("one", { year: 2001 }, [["A", "supports", "weak"]]),
+        source("two", { year: 2002 }, [["A", "contradicts", "weak"]]),
+      ]),
+      "Q.md",
+    )!;
+    expect(single.columns).toHaveLength(1);
+    expect(matrixNeighbour(single, at("one", "A"), "left")).toEqual(at("one", "A"));
+    expect(matrixNeighbour(single, at("one", "A"), "right")).toEqual(at("one", "A"));
+    expect(matrixNeighbour(single, at("one", "A"), "down")).toEqual(at("two", "A"));
+    expect(matrixNeighbour(single, at("two", "A"), "up")).toEqual(at("one", "A"));
+  });
+
+  it("returns undefined for a cell that isn't in the matrix", () => {
+    expect(matrixNeighbour(model, at("other", "A"), "down")).toBeUndefined();
+    expect(matrixNeighbour(model, at("zed", "X"), "down")).toBeUndefined();
   });
 });
