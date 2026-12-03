@@ -566,8 +566,8 @@ Each milestone is a shippable increment with a clear finish line.
 M0–M6 are done; M7 is next.
 
 M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
-After M6, a short spike checks whether a custom Bases view would be a better home for the evidence
-matrix ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
+The Bases spike after M6 passed: a read-only Bases grid will be offered alongside the native
+evidence matrix ([ADR-0006](adr/0006-matrix-also-as-a-bases-view.md)).
 
 ## 7. Testing strategy
 
