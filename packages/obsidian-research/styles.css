@@ -839,7 +839,23 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   text-align: center;
 }
 
-/* Two classes outrank Obsidian's button styles; the stance class sets currentColor. */
+/* Two classes outrank Obsidian's button text colour; the dot is filled with currentColor. */
+.fan-matrix-timeline .fan-matrix-supports {
+  color: var(--fan-supports);
+}
+
+.fan-matrix-timeline .fan-matrix-contradicts {
+  color: var(--fan-contradicts);
+}
+
+.fan-matrix-timeline .fan-matrix-qualifies {
+  color: var(--text-normal);
+}
+
+.fan-matrix-timeline .fan-matrix-related {
+  color: var(--text-faint);
+}
+
 .fan-matrix-timeline .fan-matrix-dot {
   width: 14px;
   height: 14px;
