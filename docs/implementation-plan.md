@@ -598,7 +598,8 @@ Decided (2026-11-29):
   ([ADR-0003](adr/0003-export-qualifies-labels.md)).
 - **An evaluation is a kind of source**, not a separate note type (§4.1).
 - **Bases**: the plugin ships `.base` files for the flat note types. The evidence matrix stays a
-  native view, with a Bases spike after M6 ([ADR-0004](adr/0004-readable-not-fully-queryable.md)).
+  native view, and a read-only Bases grid will be offered alongside it
+  ([ADR-0006](adr/0006-matrix-also-as-a-bases-view.md)).
 - **Desktop only for v1** (`isDesktopOnly: true`). Papers are read on a tablet, but notes and
   arguments are processed on the laptop.
 
