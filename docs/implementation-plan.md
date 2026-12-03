@@ -551,8 +551,8 @@ promote action.
 `Link evidence…` · `Create Bases files` ·
 `Open research dashboard` · `Open research tracker` · `Open FAN panel` · `Open FAN review panel` ·
 `Open argument tree` · `Open evidence matrix` · `Develop premise…` · `Counter defeater…` ·
-`FAN: insert premise / defeater` · `FAN: split extra argument into child note` ·
-`FAN: format block` · `FAN: export argument as plain text` (copies to the clipboard)
+`Insert premise / defeater` · `Split extra argument into child note` ·
+`Format block` · `Export argument as plain text` (copies to the clipboard)
 
 ## 6. Milestones
 

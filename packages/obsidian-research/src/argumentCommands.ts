@@ -86,7 +86,7 @@ export function registerArgumentCommands(plugin: Plugin, host: ArgumentHost): vo
   for (const kind of ["premise", "defeater"] as const) {
     plugin.addCommand({
       id: `insert-${kind}`,
-      name: `FAN: insert ${kind}`,
+      name: `Insert ${kind}`,
       // Any note with a `fan` block, not only argument notes: the chunk goes into the first
       // block's argument, so the result is valid FAN wherever the block lives.
       editorCheckCallback: (checking, editor) => {
@@ -98,7 +98,7 @@ export function registerArgumentCommands(plugin: Plugin, host: ArgumentHost): vo
   }
   plugin.addCommand({
     id: "split-argument",
-    name: "FAN: split extra argument into child note",
+    name: "Split extra argument into child note",
     editorCheckCallback: (checking, editor, view) => {
       if (!(view instanceof MarkdownView) || !isArgumentNoteFile(app, view.file)) return false;
       const fence = findFanFences(editor.getValue())[0];
@@ -119,7 +119,7 @@ export function registerArgumentCommands(plugin: Plugin, host: ArgumentHost): vo
   });
   plugin.addCommand({
     id: "export-argument",
-    name: "FAN: export argument as plain text",
+    name: "Export argument as plain text",
     checkCallback: (checking) => {
       const id = activeArgument();
       if (!id) return false;
