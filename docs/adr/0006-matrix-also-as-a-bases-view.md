@@ -13,6 +13,8 @@ tried inside a Bases view.
 
 A throwaway prototype ([#24](https://github.com/dr-tacomancer/fan-plugins/issues/24), branch
 `spike/bases-matrix`, never merged) was checked by hand in `test-vault/` with Obsidian 1.15.1.
+The question option overrode the embedding note, "n of m sources shown" followed the filters, and
+the claims' evidence balances stayed at their totals while rows were filtered.
 
 | Criterion                                                                     | Result | Why                                                                                                                                |
 | ----------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,20 +25,25 @@ A throwaway prototype ([#24](https://github.com/dr-tacomancer/fan-plugins/issues
 
 ## What building it must handle
 
+- **The Base's sort replaces the matrix's default order,** so evaluations are no longer listed
+  last.
 - **Obsidian 1.10.2, not 1.10.0.** Reading the embedding note (`getEvaluatedFormula`) and the file
-  picker for the question option were both added in 1.10.2.
+  picker for the question option were both added in 1.10.2. The plugin's minimum version (1.9.0)
+  rises to 1.10.2 when the grid is built.
 - **The Base file must store `hostNote: this.file.path`** (a view option holding that formula). A
   default declared on the option is shown in the view's settings but not applied, so without the
   stored line an embedded view finds no question. A `.base` file the plugin ships must include it.
+  Obsidian's type definitions say an embedded formula is evaluated against the active file; in
+  1.15.1 it used the embedding note even while another note was active.
 - **Filters and sorts are saved in the Base file,** so changing them in one question note changes
   every note that embeds the same file.
-- **`quality` sorts alphabetically** (high, low, medium), not by strength. `quality` is free text,
+- **`quality` sorts alphabetically** (high, low, medium), not from low to high. `quality` is free text,
   so Bases cannot know the order.
 - **The toolbar's result count is not the row count.** It counts every note in the Base, including
   sources with no evidence link to the question. The view's own "3 of 8 sources shown" is needed.
 - **A filter that hides every row** must say so. The prototype reused the grid's message "No source
   has an evidence link to these claims yet", which is wrong then.
-- **Clicking does nothing yet.** Cells and balance figures need the open-the-native-view behaviour.
+- **Cells do not open the native view yet,** and the balance figures do nothing when clicked.
 
 ## Open points
 
