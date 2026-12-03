@@ -23,6 +23,12 @@ import {
 } from "./types";
 import type { ActionButton, EvidenceLinkRef } from "./views";
 
+/** What a matrix view says when the question has no claims. */
+export const NO_CLAIMS_MESSAGE = "No claims serve this question yet.";
+
+/** What a matrix view says when none of the question's claims has an evidence link. */
+export const NO_EVIDENCE_MESSAGE = "No source has an evidence link to these claims yet.";
+
 /** Options for {@link matrixModel}. */
 export interface MatrixOptions {
   /**

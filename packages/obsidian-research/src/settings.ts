@@ -175,7 +175,9 @@ export class ResearchSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Bases folder")
-      .setDesc('Where "Create Bases files" puts the question, claim and source bases.')
+      .setDesc(
+        'Where "Create Bases files" puts the question, claim, source and evidence matrix bases.',
+      )
       .addText((text) =>
         text.setValue(settings.basesFolder).onChange((value) => {
           settings.basesFolder = value.trim();

@@ -418,7 +418,7 @@ obsidian-research/src/
 │   └── text.ts                 # link targets, finding text from a line, note-name checks
 ├── index/
 │   ├── researchIndex.ts        # wires metadataCache/vault events to research-core's ResearchIndex
-├── bases.ts                    # .base files for questions, claims and sources
+├── bases.ts                    # .base files for the note types and the evidence matrix
 ├── fan/
 │   ├── fences.ts               # find ```fan blocks in a note (CommonMark fences)
 │   ├── noteDiagnostics.ts      # validate a note's blocks; diagnostics in note offsets
@@ -430,6 +430,7 @@ obsidian-research/src/
 │   ├── DashboardView.ts        # mockup 1 (ItemView, tab)
 │   ├── ArgumentTreeView.ts     # mockup 3 (ItemView, tab)
 │   ├── EvidenceMatrixView.ts   # mockup 4 (ItemView, tab)
+│   ├── BasesMatrixView.ts      # the matrix grid as a read-only Bases view (ADR-0006)
 │   └── sidebar/
 │       ├── TrackerPanel.ts     # questions + recently linked (right sidebar)
 │       ├── FanPanel.ts         # validation + findings builder for the active note (+ .svelte)
@@ -480,6 +481,11 @@ so tabs survive a restart.
 | Tracker panel   | right sidebar                             | questions list, recently linked findings, unattached arguments                         |
 | FAN panel       | right sidebar, follows the active note    | diagnostics with quick fixes, findings builder                                         |
 | Review panel    | right sidebar, when an argument is active | Rules A–D checklist, form verdict (written to `fan-verdict`)                           |
+
+The evidence matrix is also a read-only **Bases view**
+([ADR-0006](adr/0006-matrix-also-as-a-bases-view.md),
+[how it behaves](evidence-matrix-bases-view.md)). The Base supplies the source rows, and
+`research-core`'s `basesMatrixModel` decides the question, rows, order, groups and messages.
 
 The **evidence balance** of a claim is two figures, side by side: supporting weight and
 contradicting weight. Each evidence link counts as its weight's position in the configured scale
@@ -542,7 +548,7 @@ promote action.
 ### 5.5 Commands (initial set)
 
 `New research question` · `New claim` · `New source` · `New argument from claim…` ·
-`Link evidence…` · `Create Bases files for questions, claims and sources` ·
+`Link evidence…` · `Create Bases files` ·
 `Open research dashboard` · `Open research tracker` · `Open FAN panel` · `Open FAN review panel` ·
 `Open argument tree` · `Open evidence matrix` · `Develop premise…` · `Counter defeater…` ·
 `FAN: insert premise / defeater` · `FAN: split extra argument into child note` ·
@@ -566,8 +572,8 @@ Each milestone is a shippable increment with a clear finish line.
 M0–M6 are done; M7 is next.
 
 M1 has no Obsidian dependency and can start right away. M2 and M3 can then proceed in parallel.
-The Bases spike after M6 passed: a read-only Bases grid will be offered alongside the native
-evidence matrix ([ADR-0006](adr/0006-matrix-also-as-a-bases-view.md)).
+After M6, a read-only Bases view of the evidence matrix was added alongside the native one
+([ADR-0006](adr/0006-matrix-also-as-a-bases-view.md)); it needs Obsidian 1.10.2.
 
 ## 7. Testing strategy
 
@@ -598,7 +604,7 @@ Decided (2026-11-29):
   ([ADR-0003](adr/0003-export-qualifies-labels.md)).
 - **An evaluation is a kind of source**, not a separate note type (§4.1).
 - **Bases**: the plugin ships `.base` files for the flat note types. The evidence matrix stays a
-  native view, and a read-only Bases grid will be offered alongside it
+  native view, and a read-only Bases view is offered alongside it
   ([ADR-0006](adr/0006-matrix-also-as-a-bases-view.md)).
 - **Desktop only for v1** (`isDesktopOnly: true`). Papers are read on a tablet, but notes and
   arguments are processed on the laptop.

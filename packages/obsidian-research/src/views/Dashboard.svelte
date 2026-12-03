@@ -4,7 +4,12 @@
   the vault.
 -->
 <script lang="ts">
-  import type { DashboardModel, NoteId, ViewAction } from "research-core";
+  import {
+    NO_CLAIMS_MESSAGE,
+    type DashboardModel,
+    type NoteId,
+    type ViewAction,
+  } from "research-core";
 
   /** The component's props. */
   interface Props {
@@ -86,7 +91,7 @@
         </span>
       </div>
       {#if model.claims.length === 0}
-        <p class="fan-dash-empty">No claims serve this question yet.</p>
+        <p class="fan-dash-empty">{NO_CLAIMS_MESSAGE}</p>
       {:else}
         <table class="fan-dash-claims">
           <thead>

@@ -8,11 +8,13 @@
  * dashboard and the tracker panel with their commands and ribbon icon (M4). Registers the
  * argument builder commands, the argument tree view and the review panel, and gives the editor,
  * the reading view and the FAN panel what the index knows about argument notes (M5). Registers
- * the evidence matrix view and its command (M6) (`docs/implementation-plan.md` §5.1).
+ * the evidence matrix view and its command (M6),
+ * and its read-only Bases view (ADR-0006) (`docs/implementation-plan.md` §5.1).
  */
-import { debounce, editorInfoField, Plugin } from "obsidian";
+import { debounce, editorInfoField, Plugin, type WorkspaceLeaf } from "obsidian";
 import { questionsForNote, type NoteId, type ResearchIndex } from "research-core";
 import { developPremise, registerArgumentCommands } from "./argumentCommands";
+import { BASES_MATRIX_VIEW } from "./bases";
 import { registerResearchCommands } from "./commands";
 import { renderFanBlock } from "./fan/codeBlock";
 import { fanEditorExtension } from "./fan/editorExtension";
@@ -23,8 +25,13 @@ import { QuestionSuggestModal } from "./modals/QuestionSuggestModal";
 import { ResearchSettingTab, withDefaults, type ResearchSettings } from "./settings";
 import { openNote, type ResearchHost } from "./views/actions";
 import { ARGUMENT_TREE_VIEW, ArgumentTreeView } from "./views/ArgumentTreeView";
+import { BasesMatrixView, basesMatrixOptions } from "./views/BasesMatrixView";
 import { DASHBOARD_VIEW, DashboardView } from "./views/DashboardView";
-import { EVIDENCE_MATRIX_VIEW, EvidenceMatrixView } from "./views/EvidenceMatrixView";
+import {
+  EVIDENCE_MATRIX_VIEW,
+  EvidenceMatrixView,
+  type MatrixFocus,
+} from "./views/EvidenceMatrixView";
 import { QuestionView } from "./views/QuestionView";
 import { FAN_PANEL_VIEW, FanPanel } from "./views/sidebar/FanPanel";
 import { REVIEW_PANEL_VIEW, ReviewPanel } from "./views/sidebar/ReviewPanel";
@@ -135,6 +142,12 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
       name: "Open evidence matrix",
       callback: () => this.pickEvidenceMatrix(),
     });
+    this.registerBasesView(BASES_MATRIX_VIEW, {
+      name: "Evidence matrix",
+      icon: "grid-3x3",
+      factory: (controller, containerEl) => new BasesMatrixView(controller, containerEl, this),
+      options: () => basesMatrixOptions(this),
+    });
     // Place the tracker in the right sidebar once; afterwards the saved layout keeps it where
     // the user put it, and a user who closed it isn't overruled at the next start.
     this.app.workspace.onLayoutReady(() => {
@@ -182,8 +195,8 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
    * @param questionId - The question's vault path.
    * @returns A promise that resolves once the tab is shown.
    */
-  openDashboard(questionId: NoteId): Promise<void> {
-    return this.openQuestionView(DASHBOARD_VIEW, questionId);
+  async openDashboard(questionId: NoteId): Promise<void> {
+    await this.openQuestionView(DASHBOARD_VIEW, questionId);
   }
 
   /**
@@ -214,10 +227,13 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
    * Reveal the evidence matrix tab of a question, opening a new tab when none shows it.
    *
    * @param questionId - The question's vault path.
+   * @param focus - A cell to select or a claim's timeline to show; omitted, the tab is left as
+   *   it is.
    * @returns A promise that resolves once the tab is shown.
    */
-  openEvidenceMatrix(questionId: NoteId): Promise<void> {
-    return this.openQuestionView(EVIDENCE_MATRIX_VIEW, questionId);
+  async openEvidenceMatrix(questionId: NoteId, focus?: MatrixFocus): Promise<void> {
+    const leaf = await this.openQuestionView(EVIDENCE_MATRIX_VIEW, questionId);
+    if (focus && leaf.view instanceof EvidenceMatrixView) leaf.view.focusOn(focus);
   }
 
   /**
@@ -239,18 +255,20 @@ export default class ResearchPlugin extends Plugin implements ResearchHost {
    *
    * @param type - The view type, one of {@link QUESTION_VIEWS}.
    * @param questionId - The question's vault path.
-   * @returns A promise that resolves once the tab is shown.
+   * @returns The tab's leaf, once it is shown.
    */
-  private async openQuestionView(type: string, questionId: NoteId): Promise<void> {
+  private async openQuestionView(type: string, questionId: NoteId): Promise<WorkspaceLeaf> {
     const { workspace } = this.app;
     const existing = workspace
       .getLeavesOfType(type)
-      .find((l) => l.view instanceof QuestionView && l.view.questionId() === questionId);
+      // The saved state, not the view: a tab not yet shown since startup has no view loaded.
+      .find((l) => l.getViewState().state?.["question"] === questionId);
     const leaf = existing ?? workspace.getLeaf("tab");
     if (!existing) {
       await leaf.setViewState({ type, active: true, state: { question: questionId } });
     }
     await workspace.revealLeaf(leaf);
+    return leaf;
   }
 
   /**

@@ -87,6 +87,15 @@ export abstract class QuestionView<Model> extends ItemView {
   }
 
   /**
+   * The mounted component, for a subclass that calls more than the shared methods.
+   *
+   * @returns The component's exports, or null before `onOpen` and after `onClose`.
+   */
+  protected mounted(): unknown {
+    return this.component;
+  }
+
+  /**
    * The tab title.
    *
    * @returns The subclass's title for the current question.
@@ -95,15 +104,6 @@ export abstract class QuestionView<Model> extends ItemView {
     return this.displayTextFor(
       (this.question && this.host.index.title(this.question)) ?? undefined,
     );
-  }
-
-  /**
-   * The question this view shows.
-   *
-   * @returns Its vault path, or null.
-   */
-  questionId(): NoteId | null {
-    return this.question;
   }
 
   /**

@@ -18,13 +18,14 @@ import {
   editEvidenceLink,
   linkEvidenceToClaim,
 } from "../evidenceLinkActions";
+import type { MatrixFocus } from "./EvidenceMatrixView";
 
 /** What the research views need from the plugin. */
 export interface ResearchHost extends ArgumentHost {
   /** Open (or reveal) the research dashboard of a question. */
   openDashboard(questionId: NoteId): Promise<void>;
-  /** Open (or reveal) the evidence matrix of a question. */
-  openEvidenceMatrix(questionId: NoteId): Promise<void>;
+  /** Open (or reveal) the evidence matrix of a question, optionally at a cell or timeline. */
+  openEvidenceMatrix(questionId: NoteId, focus?: MatrixFocus): Promise<void>;
 }
 
 /**

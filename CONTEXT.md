@@ -53,6 +53,11 @@ A claim's total supporting weight next to its total contradicting weight. It is 
 one score.
 _Avoid_: Score, net evidence
 
+**Evidence matrix**:
+A grid of one research question's sources against its claims, showing how each source's findings
+bear on each claim. Only sources with an evidence link to one of those claims belong in it.
+_Avoid_: Evidence table, heatmap
+
 ### Arguments (FAN)
 
 **Argument**:

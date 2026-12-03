@@ -14,6 +14,7 @@ import {
   cellDetailModel,
   matrixModel,
   timelineModel,
+  type BasesMatrixSection,
   type CellDetailModel,
   type MatrixModel,
   type NoteId,
@@ -33,6 +34,35 @@ export interface EvidenceMatrixModel {
   detail: CellDetailModel | null;
   /** The timeline of the timeline's claim; null when the question has no claims. */
   timeline: TimelineModel | null;
+  /** The rows in headed runs; the Bases view sets it, the tab draws `matrix.rows` alone. */
+  sections?: BasesMatrixSection[];
+  /** "n of m sources shown"; set only by the Bases view. */
+  countLine?: string;
+  /** Why no row is shown, when the default wording would be wrong. */
+  emptyMessage?: string;
+}
+
+/** What to bring up in the tab: one cell's evidence, or one claim's timeline. */
+export type MatrixFocus =
+  | {
+      /** Select a cell. */
+      kind: "cell";
+      /** The cell's source note. */
+      source: NoteId;
+      /** The cell's claim note. */
+      claim: NoteId;
+    }
+  | {
+      /** Show a timeline. */
+      kind: "timeline";
+      /** The claim whose timeline it is. */
+      claim: NoteId;
+    };
+
+/** What the tab calls on its component besides the {@link QuestionView} methods. */
+interface TimelineComponentApi {
+  /** Scroll the timeline into view. */
+  showTimeline: () => Promise<void>;
 }
 
 /** A selected cell, kept by its notes so it survives re-renders. */
@@ -90,6 +120,32 @@ export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
   }
 
   /**
+   * Select a cell, or show a claim's timeline and scroll to it, as a click in the tab would.
+   *
+   * @param focus - The cell or the timeline's claim.
+   */
+  focusOn(focus: MatrixFocus): void {
+    if (focus.kind === "cell") {
+      this.select(focus.source, focus.claim);
+      return;
+    }
+    this.showClaim(focus.claim);
+    void (this.mounted() as TimelineComponentApi | null)?.showTimeline();
+  }
+
+  /** Select a cell and move the timeline to its claim. */
+  private select(source: NoteId, claim: NoteId): void {
+    this.selection = { source, claim };
+    this.showClaim(claim);
+  }
+
+  /** Show a claim's timeline, keeping the selection. */
+  private showClaim(claim: NoteId): void {
+    this.timelineClaim = claim;
+    this.refresh();
+  }
+
+  /**
    * The component's selection callbacks: selecting a cell also moves the timeline to its claim;
    * choosing a column's timeline keeps the selection.
    *
@@ -97,15 +153,8 @@ export class EvidenceMatrixView extends QuestionView<EvidenceMatrixModel> {
    */
   protected override componentProps(): Record<string, unknown> {
     return {
-      onSelect: (source: NoteId, claim: NoteId) => {
-        this.selection = { source, claim };
-        this.timelineClaim = claim;
-        this.refresh();
-      },
-      onTimelineClaim: (claim: NoteId) => {
-        this.timelineClaim = claim;
-        this.refresh();
-      },
+      onSelect: (source: NoteId, claim: NoteId) => this.select(source, claim),
+      onTimelineClaim: (claim: NoteId) => this.showClaim(claim),
     };
   }
 

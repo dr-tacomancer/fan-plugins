@@ -4,7 +4,7 @@
 import { fillPlaceholders, parseNote } from "research-core";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
-import { BASE_FILES } from "../src/bases";
+import { BASE_FILES, BASES_MATRIX_VIEW } from "../src/bases";
 import { resolveFolder, topicFromPath, vaultPath } from "../src/model/folders";
 import { BUILT_IN_TEMPLATES } from "../src/model/templates";
 
@@ -119,9 +119,10 @@ describe(".base files (row 25)", () => {
   /** Note properties that hold nested lists, which Bases can't query (ADR-0004). */
   const NESTED = ["note.findings", "note.evidence"];
 
-  it("has one file each for questions, claims and sources", () => {
+  it("has one file each for questions, claims and sources, and the evidence matrix", () => {
     expect(Object.keys(BASE_FILES).sort()).toEqual([
       "Claims.base",
+      "Evidence matrix.base",
       "Research questions.base",
       "Sources.base",
     ]);
@@ -138,6 +139,20 @@ describe(".base files (row 25)", () => {
     expect(base.views[0]!.type).toBe("table");
     expect(base.views[0]!.order[0]).toBe("file.name");
     expect(base.views[0]!.order.filter((p) => NESTED.includes(p))).toEqual([]);
+  });
+
+  it("shows sources in the evidence matrix view, naming the embedding note, unsorted", () => {
+    expect(parseYaml(BASE_FILES["Evidence matrix.base"]!)).toEqual({
+      filters: { and: ['note.type == "source"'] },
+      views: [
+        {
+          type: BASES_MATRIX_VIEW,
+          name: "Evidence matrix",
+          // Obsidian doesn't apply an option's default, so the file has to store the formula.
+          hostNote: "this.file.path",
+        },
+      ],
+    });
   });
 
   it("shows a claim's questions and assessment", () => {
