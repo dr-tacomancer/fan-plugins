@@ -1,8 +1,9 @@
 /**
  * Tests for the release version helpers in `versions.ts`.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bumpVersion, checkReleaseTag } from "./versions.ts";
+import { bumpVersion, checkReleaseTag, type Manifest } from "./versions.ts";
 
 const manifest = { id: "fan-research", version: "0.0.1", minAppVersion: "1.9.0" };
 
@@ -43,5 +44,22 @@ describe("checkReleaseTag", () => {
     expect(checkReleaseTag("0.0.1", manifest, {})).toEqual([
       'versions.json has no entry for "0.0.1".',
     ]);
+  });
+});
+
+/**
+ * Read one of the plugin's release files.
+ *
+ * @param name - The file name, next to the `scripts` folder.
+ * @returns Its parsed JSON.
+ */
+const releaseFile = (name: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
+
+describe("the release files", () => {
+  it("require Obsidian 1.10.2, which the Bases view needs, and agree with each other", () => {
+    const real = releaseFile("manifest.json") as Manifest;
+    expect(real.minAppVersion).toBe("1.10.2");
+    expect(releaseFile("versions.json")).toMatchObject({ [real.version]: "1.10.2" });
   });
 });

@@ -9,7 +9,7 @@
  * claims, evidence and arguments and derives evidence balances, research directions and
  * question summaries, and holds argument notes' FAN to build cross-note argument trees and check
  * them against the vault; `dashboardModel`, `trackerModel`, `matrixModel`, `argumentTreeModel`,
- * `reviewModel`, `findingsBuilderModel`, `cellDetailModel` and `timelineModel` turn those into the rows and wording a host's views show;
+ * `reviewModel`, `findingsBuilderModel`, `cellDetailModel`, `timelineModel` and `basesMatrixModel` turn those into the rows and wording a host's views show;
  * `questionsForNote` picks the questions whose evidence matrix fits a note;
  * `exportArgument` joins a compound argument into one FAN document; the `…Draft` functions
  * describe new argument notes; `fillPlaceholders` fills note templates. A host supplies the
@@ -102,6 +102,8 @@ export {
   cellDetailModel,
   matrixModel,
   matrixNeighbour,
+  NO_CLAIMS_MESSAGE,
+  NO_EVIDENCE_MESSAGE,
   questionsForNote,
   type CellCitingArgument,
   type CellEvidenceLink,
@@ -115,6 +117,13 @@ export {
   type MatrixOptions,
   type MatrixRow,
 } from "./matrix";
+export {
+  basesMatrixModel,
+  type BasesGroup,
+  type BasesMatrixInput,
+  type BasesMatrixModel,
+  type BasesMatrixSection,
+} from "./basesMatrix";
 export {
   timelineModel,
   type TimelineCaption,

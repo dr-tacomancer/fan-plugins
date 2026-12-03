@@ -7,10 +7,14 @@
   years; clicking a dot selects its cell, and clicking a column's balance figures shows that
   column's timeline. Plain data in, actions and selections out; EvidenceMatrixView.ts owns the
   vault, the selection and the timeline's claim.
+
+  BasesMatrixView.ts draws the same grid read-only: no detail pane, timeline or arrow keys, with
+  the Base's groups as headed runs of rows and a count of the sources shown.
 -->
 <script lang="ts">
-  import { matrixNeighbour, STANCES } from "research-core";
+  import { matrixNeighbour, NO_CLAIMS_MESSAGE, NO_EVIDENCE_MESSAGE, STANCES } from "research-core";
   import type { MatrixChip, MatrixDirection, NoteId, Stance, ViewAction } from "research-core";
+  import { tick } from "svelte";
   import type { EvidenceMatrixModel } from "./EvidenceMatrixView";
 
   /** The component's props. */
@@ -21,13 +25,24 @@
     onSelect?: (source: NoteId, claim: NoteId) => void;
     /** Called when the user picks a column's timeline; optional for the same reason. */
     onTimelineClaim?: (claim: NoteId) => void;
+    /**
+     * Draws the grid alone, without the detail pane, timeline, pressed states or arrow keys;
+     * `onSelect` and `onTimelineClaim` then only report clicks.
+     */
+    readOnly?: boolean;
   }
 
-  let { onAction, onSelect, onTimelineClaim }: Props = $props();
+  let { onAction, onSelect, onTimelineClaim, readOnly = false }: Props = $props();
   let shown = $state<EvidenceMatrixModel | null>(null);
   let model = $derived(shown?.matrix ?? null);
   let detail = $derived(shown?.detail ?? null);
   let timeline = $derived(shown?.timeline ?? null);
+  let sections = $derived(shown?.sections ?? [{ rows: model?.rows ?? [] }]);
+  let emptyMessage = $derived(
+    shown?.emptyMessage ?? (model?.rows.length === 0 ? NO_EVIDENCE_MESSAGE : undefined),
+  );
+  /** The timeline's section, to scroll to it. */
+  let timelineSection = $state<HTMLElement | null>(null);
   /** True until the research index has loaded the vault. */
   let loading = $state(true);
   /** The grid's table, to find the cell button an arrow key moves focus to. */
@@ -43,6 +58,12 @@
   export function setLoading(): void {
     shown = null;
     loading = true;
+  }
+
+  /** Scroll the timeline into view once the current model is drawn. */
+  export async function showTimeline(): Promise<void> {
+    await tick();
+    timelineSection?.scrollIntoView({ block: "nearest" });
   }
 
   /** The letter a chip shows for its stance, so stances never rely on colour alone. */
@@ -81,7 +102,7 @@
   /**
    * Keyboard handling on a cell button: an arrow selects and focuses the neighbouring cell
    * (staying put at an edge); Enter opens the source note. Space keeps the button's own
-   * behaviour, selecting the cell.
+   * behaviour, selecting the cell. A read-only grid handles only Enter.
    */
   function onCellKeydown(event: KeyboardEvent, source: NoteId, claim: NoteId): void {
     // Leave modified keys to Obsidian and screen readers (e.g. VoiceOver's Ctrl+Opt+arrows).
@@ -92,7 +113,7 @@
       open(source);
       return;
     }
-    const direction = ARROWS[event.key];
+    const direction = readOnly ? undefined : ARROWS[event.key];
     if (!direction || !model) return;
     event.preventDefault();
     const next = matrixNeighbour(model, { source, claim }, direction);
@@ -128,8 +149,12 @@
       </span>
     </header>
 
+    {#if shown?.countLine}
+      <p class="fan-dash-detail">{shown.countLine}</p>
+    {/if}
+
     {#if model.columns.length === 0}
-      <p class="fan-dash-empty">No claims serve this question yet.</p>
+      <p class="fan-dash-empty">{NO_CLAIMS_MESSAGE}</p>
     {:else}
       <div class="fan-matrix-scroll">
         <table class="fan-matrix-grid" bind:this={grid}>
@@ -149,7 +174,7 @@
                     class="fan-matrix-link fan-dash-detail fan-matrix-balance"
                     title="Show this claim's timeline"
                     aria-label={`Supporting ${column.supporting}, contradicting ${column.contradicting}. Show timeline`}
-                    aria-pressed={timeline?.claim.id === column.id}
+                    aria-pressed={readOnly ? undefined : timeline?.claim.id === column.id}
                     onclick={() => onTimelineClaim?.(column.id)}
                   >
                     <span class="fan-matrix-supports-text">{column.supporting}</span>
@@ -160,55 +185,68 @@
               {/each}
             </tr>
           </thead>
-          <tbody>
-            {#each model.rows as row (row.id)}
-              <tr class:fan-matrix-evaluation={row.evaluation}>
-                <th class="fan-matrix-source" scope="row">
-                  <button class="fan-matrix-link" onclick={() => open(row.id)}>
-                    {row.citekey}
-                  </button>
-                  <div class="fan-dash-detail">{row.quality}</div>
-                </th>
-                {#each row.cells as cell (cell.claim)}
-                  <td class="fan-matrix-cell" class:is-selected={isSelected(row.id, cell.claim)}>
-                    <button
-                      class="fan-matrix-cell-button"
-                      aria-pressed={isSelected(row.id, cell.claim)}
-                      aria-label={cell.label}
-                      data-source={row.id}
-                      data-claim={cell.claim}
-                      onclick={() => onSelect?.(row.id, cell.claim)}
-                      onkeydown={(event) => onCellKeydown(event, row.id, cell.claim)}
-                    >
-                      {#each cell.chips as chip (chip.stance)}
-                        <span
-                          class="fan-matrix-chip fan-matrix-{chip.stance}"
-                          title={chipTitle(chip, model.scaleSize)}
-                        >
-                          {chipText(chip)}
-                          {#if chip.weight !== undefined}
-                            <span class="fan-matrix-pips" aria-hidden="true">
-                              {#each { length: chip.weight }, i (i)}
-                                <span class="fan-matrix-pip"></span>
-                              {/each}
-                            </span>
-                          {/if}
-                        </span>
-                      {/each}
+          {#each sections as section, s (s)}
+            <tbody>
+              {#if section.heading}
+                <tr class="fan-matrix-group">
+                  <th colspan={model.columns.length + 1} scope="rowgroup">
+                    <span>{section.heading}</span>
+                  </th>
+                </tr>
+              {/if}
+              {#each section.rows as row (row.id)}
+                <tr class:fan-matrix-evaluation={row.evaluation}>
+                  <th class="fan-matrix-source" scope="row">
+                    <button class="fan-matrix-link" onclick={() => open(row.id)}>
+                      {row.citekey}
                     </button>
-                  </td>
-                {/each}
-              </tr>
-            {/each}
-          </tbody>
+                    <div class="fan-dash-detail">{row.quality}</div>
+                  </th>
+                  {#each row.cells as cell (cell.claim)}
+                    <td class="fan-matrix-cell" class:is-selected={isSelected(row.id, cell.claim)}>
+                      <button
+                        class="fan-matrix-cell-button"
+                        aria-pressed={readOnly ? undefined : isSelected(row.id, cell.claim)}
+                        aria-label={cell.label}
+                        data-source={row.id}
+                        data-claim={cell.claim}
+                        onclick={() => onSelect?.(row.id, cell.claim)}
+                        onkeydown={(event) => onCellKeydown(event, row.id, cell.claim)}
+                      >
+                        {#each cell.chips as chip (chip.stance)}
+                          <span
+                            class="fan-matrix-chip fan-matrix-{chip.stance}"
+                            title={chipTitle(chip, model.scaleSize)}
+                          >
+                            {chipText(chip)}
+                            {#if chip.weight !== undefined}
+                              <span class="fan-matrix-pips" aria-hidden="true">
+                                {#each { length: chip.weight }, i (i)}
+                                  <span class="fan-matrix-pip"></span>
+                                {/each}
+                              </span>
+                            {/if}
+                          </span>
+                        {/each}
+                      </button>
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          {/each}
         </table>
       </div>
-      {#if model.rows.length === 0}
-        <p class="fan-dash-empty">No source has an evidence link to these claims yet.</p>
+      {#if emptyMessage}
+        <p class="fan-dash-empty">{emptyMessage}</p>
       {/if}
 
       {#if timeline}
-        <section class="fan-matrix-timeline" aria-labelledby="fan-matrix-timeline-title">
+        <section
+          class="fan-matrix-timeline"
+          aria-labelledby="fan-matrix-timeline-title"
+          bind:this={timelineSection}
+        >
           <header class="fan-matrix-timeline-header">
             <h3 id="fan-matrix-timeline-title" class="fan-matrix-detail-title">
               Timeline · {timeline.claim.title}
@@ -241,61 +279,65 @@
         </section>
       {/if}
 
-      <section class="fan-matrix-detail" aria-label="Selected cell">
-        {#if detail}
-          <h3 class="fan-matrix-detail-title">
-            {detail.source.citekey} × {detail.claim.title}
-          </h3>
-          {#if detail.evidenceLinks.length === 0}
-            <p class="fan-dash-empty">This source has no evidence link to this claim.</p>
-          {/if}
-          {#each detail.evidenceLinks as link, i (i)}
-            <div class="fan-matrix-detail-link">
-              <div class="fan-matrix-detail-meta">
-                <span class="fan-matrix-chip fan-matrix-{link.stance}">{LETTER[link.stance]}</span>
-                <span class="fan-matrix-{link.stance}-text">{link.stance}</span>
-                <span>{link.weight}</span>
-                {#if link.finding.locator}
-                  <span class="fan-dash-detail">{link.finding.locator}</span>
+      {#if !readOnly}
+        <section class="fan-matrix-detail" aria-label="Selected cell">
+          {#if detail}
+            <h3 class="fan-matrix-detail-title">
+              {detail.source.citekey} × {detail.claim.title}
+            </h3>
+            {#if detail.evidenceLinks.length === 0}
+              <p class="fan-dash-empty">This source has no evidence link to this claim.</p>
+            {/if}
+            {#each detail.evidenceLinks as link, i (i)}
+              <div class="fan-matrix-detail-link">
+                <div class="fan-matrix-detail-meta">
+                  <span class="fan-matrix-chip fan-matrix-{link.stance}">
+                    {LETTER[link.stance]}
+                  </span>
+                  <span class="fan-matrix-{link.stance}-text">{link.stance}</span>
+                  <span>{link.weight}</span>
+                  {#if link.finding.locator}
+                    <span class="fan-dash-detail">{link.finding.locator}</span>
+                  {/if}
+                </div>
+                <div class="fan-matrix-detail-label">Finding</div>
+                <p class="fan-matrix-detail-text">{link.finding.text}</p>
+                {#if link.note}
+                  <div class="fan-matrix-detail-label">Note</div>
+                  <p class="fan-matrix-detail-text">{link.note}</p>
                 {/if}
-              </div>
-              <div class="fan-matrix-detail-label">Finding</div>
-              <p class="fan-matrix-detail-text">{link.finding.text}</p>
-              {#if link.note}
-                <div class="fan-matrix-detail-label">Note</div>
-                <p class="fan-matrix-detail-text">{link.note}</p>
-              {/if}
-              <div class="fan-matrix-detail-label">Used in arguments</div>
-              {#if link.citingArguments.length === 0}
-                <p class="fan-dash-detail">No argument cites this finding yet.</p>
-              {:else}
-                <ul class="fan-matrix-detail-arguments">
-                  {#each link.citingArguments as citing, j (j)}
-                    <li>
-                      {citing.prefix}
-                      <button class="fan-matrix-link" onclick={() => open(citing.argument)}>
-                        {citing.title}
-                      </button>
-                    </li>
+                <div class="fan-matrix-detail-label">Used in arguments</div>
+                {#if link.citingArguments.length === 0}
+                  <p class="fan-dash-detail">No argument cites this finding yet.</p>
+                {:else}
+                  <ul class="fan-matrix-detail-arguments">
+                    {#each link.citingArguments as citing, j (j)}
+                      <li>
+                        {citing.prefix}
+                        <button class="fan-matrix-link" onclick={() => open(citing.argument)}>
+                          {citing.title}
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+                <div class="fan-matrix-detail-actions">
+                  {#each link.actions as button (button.label)}
+                    <button onclick={() => onAction(button.action)}>{button.label}</button>
                   {/each}
-                </ul>
-              {/if}
-              <div class="fan-matrix-detail-actions">
-                {#each link.actions as button (button.label)}
-                  <button onclick={() => onAction(button.action)}>{button.label}</button>
-                {/each}
+                </div>
               </div>
-            </div>
-          {/each}
-          <div class="fan-matrix-detail-actions">
-            {#each detail.actions as button (button.label)}
-              <button onclick={() => onAction(button.action)}>{button.label}</button>
             {/each}
-          </div>
-        {:else}
-          <p class="fan-dash-empty">Select a cell</p>
-        {/if}
-      </section>
+            <div class="fan-matrix-detail-actions">
+              {#each detail.actions as button (button.label)}
+                <button onclick={() => onAction(button.action)}>{button.label}</button>
+              {/each}
+            </div>
+          {:else}
+            <p class="fan-dash-empty">Select a cell</p>
+          {/if}
+        </section>
+      {/if}
     {/if}
   </div>
 {:else if loading}

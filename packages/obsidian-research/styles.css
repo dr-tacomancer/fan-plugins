@@ -663,6 +663,18 @@ body .cm-tooltip-lint .cm-diagnosticAction:hover {
   border-right: 1px solid var(--background-modifier-border);
 }
 
+/* The Bases pane has no padding of its own, unlike the grid that replaces this message. */
+.fan-bases-matrix > .fan-dash-empty {
+  padding: 0 var(--size-4-4);
+}
+
+/* A Bases group heading; its text stays visible when the grid scrolls sideways. */
+.fan-matrix-group > th > span {
+  position: sticky;
+  left: var(--size-4-2);
+  color: var(--text-muted);
+}
+
 .fan-matrix-claim {
   min-width: 10em;
   font-weight: var(--font-normal);

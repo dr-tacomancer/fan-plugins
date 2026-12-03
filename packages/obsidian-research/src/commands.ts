@@ -60,7 +60,7 @@ export function registerResearchCommands(plugin: Plugin, ctx: ResearchContext): 
   });
   plugin.addCommand({
     id: "create-bases-files",
-    name: "Create Bases files for questions, claims and sources",
+    name: "Create Bases files",
     callback: () => void createBasesFiles(ctx),
   });
 }

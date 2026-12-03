@@ -2,7 +2,7 @@
   "id": "fan-research",
   "name": "FAN Research",
   "version": "0.0.1",
-  "minAppVersion": "1.9.0",
+  "minAppVersion": "1.10.2",
   "description": "Track research questions, link source findings to claims, and build arguments in Friendly Argument Notation.",
   "author": "Dr. Tacomancer",
   "isDesktopOnly": true

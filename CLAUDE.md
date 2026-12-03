@@ -5,7 +5,8 @@
 An Obsidian plugin for tracking research questions, linking what sources report to claims, and
 building arguments in Holloway's Friendly Argument Notation (FAN 2023, NASA/TM-20230004423).
 
-**Current state: milestone M6 (evidence matrix + timeline) done.** An npm-workspaces monorepo
+**Current state: milestone M6 (evidence matrix + timeline) done, plus a read-only Bases view of
+the evidence matrix (ADR-0006).** An npm-workspaces monorepo
 (`docs/implementation-plan.md` §2): `packages/fan-core` (pure TypeScript FAN language package, no
 Obsidian deps: lexer, parser, validator, formatter and graph, with the TM's examples as fixtures in
 `test/fixtures/`, plus host-neutral presentation helpers: tokens, render model, summary, quick
@@ -14,13 +15,15 @@ model, depending only on `fan-core`: note properties and argument notes' FAN →
 finding ids, evidence edits, `ResearchIndex`, cross-note argument trees and their `FAN-link` and
 finding checks, evidence balance and research directions, export, new-note drafts, and the
 dashboard, tracker, argument tree, review, findings-builder, evidence matrix, cell detail and
-timeline display models, and which question a note's matrix opens on),
+timeline display models, what the matrix's Bases view shows, and which question a note's matrix
+opens on),
 `packages/obsidian-research` (the plugin, plugin id `fan-research`: reading-view renderer,
 CodeMirror 6 highlighting and lint, the FAN panel in Svelte 5, settings, the research index
 wiring, the New question/claim/source, Link evidence and Create Bases files commands, the
 research dashboard and the tracker panel, the argument builder commands, the argument tree view
 and the review panel, the evidence matrix view with its timeline and the `Open evidence matrix`
-command, and the Link-evidence modal's edit mode for changing or removing a link) and `test-vault/`.
+command, the read-only Bases view of the evidence matrix and its `.base` file, and
+the Link-evidence modal's edit mode for changing or removing a link) and `test-vault/`.
 
 Keep anything that doesn't need Obsidian out of the plugin, so a second host (for example a
 Logseq plugin) can reuse it: FAN language code in `fan-core`, the research model (types, property
