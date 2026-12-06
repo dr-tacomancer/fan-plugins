@@ -55,9 +55,9 @@ export type BasesMatrixModel =
   | {
       /** A matrix is shown. */
       kind: "matrix";
-      /** The tab's matrix, with only the sources in the Base's results as rows. */
-      matrix: MatrixModel;
-      /** The same rows in the same order, split into the Base's groups. */
+      /** The tab's matrix without its rows, which are in `groups`. */
+      matrix: Omit<MatrixModel, "rows">;
+      /** The rows of the sources in the Base's results, split into the Base's groups. */
       groups: BasesMatrixSection[];
       /** "n of m sources shown"; undefined when no row is shown. */
       countLine?: string;
@@ -100,10 +100,11 @@ export function basesMatrixModel(index: ResearchIndex, input: BasesMatrixInput):
           : `The question set in the view options (${picked}) is not a research question.`,
     };
   }
-  const groups = sectionsOf(matrix.rows, input);
+  const { rows: linked, ...rest } = matrix;
+  const groups = sectionsOf(linked, input);
   const rows = groups.flatMap((group) => group.rows);
-  const shown: BasesMatrixModel = { kind: "matrix", matrix: { ...matrix, rows }, groups };
-  const total = matrix.rows.length;
+  const shown: BasesMatrixModel = { kind: "matrix", matrix: rest, groups };
+  const total = linked.length;
   if (matrix.columns.length === 0) shown.emptyMessage = NO_CLAIMS_MESSAGE;
   else if (total === 0) shown.emptyMessage = NO_EVIDENCE_MESSAGE;
   else if (rows.length === 0) shown.emptyMessage = noneShownMessage(total);

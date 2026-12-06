@@ -7,7 +7,7 @@
  * it read-only. A click on a cell or on a claim's balance opens the matrix tab there.
  */
 import { BasesView, type BasesAllOptions, type QueryController } from "obsidian";
-import { basesMatrixModel, type NoteId, type ViewAction } from "research-core";
+import { basesMatrixModel, LOADING_MESSAGE, type NoteId, type ViewAction } from "research-core";
 import { mount, unmount } from "svelte";
 import { BASES_MATRIX_VIEW, HOST_NOTE_FORMULA, HOST_NOTE_OPTION, QUESTION_OPTION } from "../bases";
 import { runAction, type ResearchHost } from "./actions";
@@ -91,7 +91,7 @@ export class BasesMatrixView extends BasesView {
     if (!this.data) return;
     const { index, settings } = this.host;
     if (!index.isLoaded()) {
-      this.showMessage("Loading research notes…");
+      this.showMessage(LOADING_MESSAGE);
       return;
     }
     const picked = this.config.get(QUESTION_OPTION);

@@ -93,15 +93,27 @@ function shown(model: BasesMatrixModel) {
 const over = (notes: string[], input: Partial<BasesMatrixInput> = {}) =>
   shown(build({ groups: [{ notes }], ...input }));
 
+/**
+ * A model's rows, in the order its groups draw them.
+ *
+ * @param model - The matrix model.
+ * @returns The rows.
+ */
+const rowsOf = (model: ReturnType<typeof shown>) => model.groups.flatMap((g) => g.rows);
+
 /** Every source in the shared vault linked to Q, in the tab's order. */
 const LINKED = ["early.md", "alpha.md", "zed.md", "nodate.md", "eval.md", "eval-old.md"];
 
 describe("basesMatrixModel: rows, counts and balances", () => {
   const full = matrixModel(index, "Q.md")!;
 
+  it("holds the rows in its groups alone", () => {
+    expect(over(["zed.md"]).matrix).not.toHaveProperty("rows");
+  });
+
   it("has rows only for linked sources among the results", () => {
     const model = over(["other.md", "zed.md", "A.md", "gone.md", "early.md"]);
-    expect(model.matrix.rows.map((r) => r.id)).toEqual(["early.md", "zed.md"]);
+    expect(rowsOf(model).map((r) => r.id)).toEqual(["early.md", "zed.md"]);
     expect(model.countLine).toBe("2 of 6 sources shown");
     expect(model.emptyMessage).toBeUndefined();
   });
@@ -116,14 +128,14 @@ describe("basesMatrixModel: rows, counts and balances", () => {
         ],
       }),
     );
-    expect(model.matrix.rows.map((r) => r.id)).toEqual(["zed.md"]);
+    expect(rowsOf(model).map((r) => r.id)).toEqual(["zed.md"]);
     expect(model.countLine).toBe("1 of 6 sources shown");
   });
 
   it("keeps the tab's columns, balances and cells however the results are filtered", () => {
     const model = over(["zed.md"]);
     expect(model.matrix.columns).toEqual(full.columns);
-    expect(model.matrix.rows).toEqual(full.rows.filter((r) => r.id === "zed.md"));
+    expect(rowsOf(model)).toEqual(full.rows.filter((r) => r.id === "zed.md"));
   });
 
   it("uses the weight scale it is given", () => {
@@ -138,12 +150,14 @@ describe("basesMatrixModel: rows, counts and balances", () => {
         weights,
       }),
     );
-    expect(model.matrix).toEqual(matrixModel(custom, "Q.md", { weights }));
+    expect({ ...model.matrix, rows: rowsOf(model) }).toEqual(
+      matrixModel(custom, "Q.md", { weights }),
+    );
   });
 
   it("shows only a message, with the columns kept, when no linked source is in the results", () => {
     const model = over(["other.md"]);
-    expect(model.matrix.rows).toEqual([]);
+    expect(rowsOf(model)).toEqual([]);
     expect(model.matrix.columns).toEqual(full.columns);
     expect(model.countLine).toBeUndefined();
     expect(model.emptyMessage).toBe("None of the 6 linked sources are in this Base's results.");
@@ -195,13 +209,13 @@ describe("basesMatrixModel: order and groups", () => {
 
   it("uses the tab's order when no sort is set", () => {
     const model = over(SCRAMBLED);
-    expect(model.matrix.rows.map((r) => r.id)).toEqual(LINKED);
+    expect(rowsOf(model).map((r) => r.id)).toEqual(LINKED);
     expect(sections(model)).toEqual([[undefined, LINKED]]);
   });
 
   it("uses the Base's order when a sort is set, evaluations included", () => {
     const model = over(SCRAMBLED, { sorted: true });
-    expect(model.matrix.rows.map((r) => r.id)).toEqual(SCRAMBLED);
+    expect(rowsOf(model).map((r) => r.id)).toEqual(SCRAMBLED);
     expect(sections(model)).toEqual([[undefined, SCRAMBLED]]);
   });
 
@@ -217,7 +231,6 @@ describe("basesMatrixModel: order and groups", () => {
       ["evaluation (2)", ["eval.md", "eval-old.md"]],
       ["None (2)", ["early.md", "zed.md"]],
     ]);
-    expect(model.matrix.rows).toEqual(model.groups.flatMap((g) => g.rows));
     expect(model.countLine).toBe("4 of 6 sources shown");
   });
 

@@ -12,7 +12,13 @@
   the Base's groups as headed runs of rows and a count of the sources shown.
 -->
 <script lang="ts">
-  import { matrixNeighbour, NO_CLAIMS_MESSAGE, NO_EVIDENCE_MESSAGE, STANCES } from "research-core";
+  import {
+    LOADING_MESSAGE,
+    matrixNeighbour,
+    NO_CLAIMS_MESSAGE,
+    NO_EVIDENCE_MESSAGE,
+    STANCES,
+  } from "research-core";
   import type { MatrixChip, MatrixDirection, NoteId, Stance, ViewAction } from "research-core";
   import { tick } from "svelte";
   import type { EvidenceMatrixModel } from "./EvidenceMatrixView";
@@ -37,9 +43,13 @@
   let model = $derived(shown?.matrix ?? null);
   let detail = $derived(shown?.detail ?? null);
   let timeline = $derived(shown?.timeline ?? null);
-  let sections = $derived(shown?.sections ?? [{ rows: model?.rows ?? [] }]);
+  let sections = $derived.by(() => {
+    if (!shown) return [];
+    return shown.sections ? shown.sections : [{ rows: shown.matrix.rows }];
+  });
   let emptyMessage = $derived(
-    shown?.emptyMessage ?? (model?.rows.length === 0 ? NO_EVIDENCE_MESSAGE : undefined),
+    shown?.emptyMessage ??
+      (sections.every((section) => section.rows.length === 0) ? NO_EVIDENCE_MESSAGE : undefined),
   );
   /** The timeline's section, to scroll to it. */
   let timelineSection = $state<HTMLElement | null>(null);
@@ -114,9 +124,10 @@
       return;
     }
     const direction = readOnly ? undefined : ARROWS[event.key];
-    if (!direction || !model) return;
+    // Only the tab's matrix holds its rows, and only the tab handles arrow keys.
+    if (!direction || !shown || shown.sections) return;
     event.preventDefault();
-    const next = matrixNeighbour(model, { source, claim }, direction);
+    const next = matrixNeighbour(shown.matrix, { source, claim }, direction);
     if (!next) return;
     onSelect?.(next.source, next.claim);
     const buttons = grid?.querySelectorAll<HTMLButtonElement>(".fan-matrix-cell-button") ?? [];
@@ -341,7 +352,7 @@
     {/if}
   </div>
 {:else if loading}
-  <p class="fan-dash-empty">Loading research notes…</p>
+  <p class="fan-dash-empty">{LOADING_MESSAGE}</p>
 {:else}
   <p class="fan-dash-empty">
     This research question no longer exists. Open another with "Open evidence matrix".
