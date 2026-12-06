@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import {
+    LOADING_MESSAGE,
     NO_CLAIMS_MESSAGE,
     type DashboardModel,
     type NoteId,
@@ -180,7 +181,7 @@
     </section>
   </div>
 {:else if loading}
-  <p class="fan-dash-empty">Loading research notes…</p>
+  <p class="fan-dash-empty">{LOADING_MESSAGE}</p>
 {:else}
   <p class="fan-dash-empty">
     This research question no longer exists. Open another with "Open research dashboard".

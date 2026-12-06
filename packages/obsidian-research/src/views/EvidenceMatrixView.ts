@@ -27,15 +27,30 @@ import { QuestionView } from "./QuestionView";
 export const EVIDENCE_MATRIX_VIEW = "fan-research-evidence-matrix";
 
 /** What the matrix component shows: the grid, the selected cell's detail and the timeline. */
-export interface EvidenceMatrixModel {
+export type EvidenceMatrixModel = MatrixExtras & (TabRows | BasesRows);
+
+/** The tab's grid, drawn from the matrix's own rows. */
+interface TabRows {
   /** The grid. */
   matrix: MatrixModel;
+  /** Never set: the tab has no groups. */
+  sections?: never;
+}
+
+/** The Bases view's grid, drawn from the Base's groups. */
+interface BasesRows {
+  /** The grid's question, columns and weight scale. */
+  matrix: Omit<MatrixModel, "rows">;
+  /** The rows, in headed runs. */
+  sections: BasesMatrixSection[];
+}
+
+/** What the matrix component shows around the rows. */
+interface MatrixExtras {
   /** The selected cell's evidence; null when no cell is selected. */
   detail: CellDetailModel | null;
   /** The timeline of the timeline's claim; null when the question has no claims. */
   timeline: TimelineModel | null;
-  /** The rows in headed runs; the Bases view sets it, the tab draws `matrix.rows` alone. */
-  sections?: BasesMatrixSection[];
   /** "n of m sources shown"; set only by the Bases view. */
   countLine?: string;
   /** Why no row is shown, when the default wording would be wrong. */

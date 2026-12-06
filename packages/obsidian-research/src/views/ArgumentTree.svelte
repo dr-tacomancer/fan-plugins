@@ -4,6 +4,7 @@
   actions out; ArgumentTreeView.ts owns the vault.
 -->
 <script lang="ts">
+  import { LOADING_MESSAGE } from "research-core";
   import type { ArgumentTreeModel, NoteId, TreeArgument, ViewAction } from "research-core";
 
   /** The component's props. */
@@ -127,7 +128,7 @@
     {@render argumentNode(model.node, "conclusion")}
   </div>
 {:else if loading}
-  <p class="fan-dash-empty">Loading research notes…</p>
+  <p class="fan-dash-empty">{LOADING_MESSAGE}</p>
 {:else}
   <p class="fan-dash-empty">
     This argument no longer exists or has no FAN yet. Open another with "Open argument tree".

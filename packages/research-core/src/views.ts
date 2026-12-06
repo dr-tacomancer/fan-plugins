@@ -13,6 +13,9 @@ import type { ResearchIndex } from "./ResearchIndex";
 import type { Strength } from "fan-core";
 import type { Assessment, FormVerdict, NoteId, Stance } from "./types";
 
+/** What a view says until the host has loaded the research index. */
+export const LOADING_MESSAGE = "Loading research notes…";
+
 /** Something a view's button asks the host to do. */
 export type ViewAction =
   | {
